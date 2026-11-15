@@ -3,7 +3,6 @@
 import { todayISO } from './format.js';
 
 const seg = (k, label, opts, extra = {}) => ({ k, type: 'seg', label, options: opts, ...extra });
-const rateOf = (cfg, p, key) => String(cfg.rates[p][key] ?? cfg.rates[p].default ?? 8);
 const taxSeg = () => seg('taxStatus', 'taxStatus', [{ v: 'submitted', lk: 'submitted' }, { v: 'not_submitted', lk: 'notSubmitted' }]);
 const monthsOpt = (n) => (n % 12 === 0
   ? { v: String(n), num: n / 12, sk: n === 12 ? 'year' : 'years' }
@@ -14,18 +13,18 @@ export const PRODUCTS = {
   dps: {
     id: 'dps', title: 'dps', full: 'dpsFull', monthlyTab: 'tabMonthly', tableKey: 'months',
     defaults: (cfg) => ({
-      monthlyInstallment: '5000', tenureYears: String(cfg.defaults.dpsYears), ratePercent: rateOf(cfg, 'dps', cfg.defaults.dpsYears),
+      monthlyInstallment: '5000', tenureYears: String(cfg.defaults.dpsYears), ratePercent: '',
       taxStatus: 'submitted', openingDate: todayISO(), installmentDay: '',
     }),
     fields: () => [
       { k: 'monthlyInstallment', type: 'money', label: 'monthlyInstallment' },
       seg('tenureYears', 'tenure', [3, 5, 7].map((n) => ({ v: String(n), num: n, sk: 'years' }))),
-      { k: 'ratePercent', type: 'percent', label: 'rate', hint: 'rateHint' },
+      { k: 'ratePercent', type: 'percent', label: 'rate', placeholder: 'ratePh' },
       taxSeg(),
       { k: 'openingDate', type: 'date', label: 'openingDate' },
       { k: 'installmentDay', type: 'int', label: 'installmentDay', hint: 'installmentDayHint' },
     ],
-    onChange: (k, v, cfg) => { if (k === 'tenureYears') v.ratePercent = rateOf(cfg, 'dps', v.tenureYears); },
+    onChange: () => {},
     engineInput: (v) => ({ ...v }),
     monthlyCols: (f) => [
       { h: 'colMonth', f: (r) => f.n(r.n) }, { h: 'colDate', f: (r) => f.d(r.startDate) },
@@ -41,7 +40,7 @@ export const PRODUCTS = {
   fdr: {
     id: 'fdr', title: 'fdr', full: 'fdrFull', monthlyTab: 'tabPeriods', tableKey: 'periods',
     defaults: (cfg) => ({
-      amount: '500000', tenureMonths: String(cfg.defaults.fdrMonths), ratePercent: rateOf(cfg, 'fdr', cfg.defaults.fdrMonths),
+      amount: '500000', tenureMonths: String(cfg.defaults.fdrMonths), ratePercent: '',
       totalYears: '1', totalExtraMonths: '0', openingDate: todayISO(), renewalMethod: 'principal_only', renewalRatePercent: '',
       method: 'simple', compoundingMonths: String(cfg.fdr.compoundingMonths || 3), taxStatus: 'submitted',
     }),
@@ -53,7 +52,7 @@ export const PRODUCTS = {
       return [
         { k: 'amount', type: 'money', label: 'initialDeposit' },
         seg('tenureMonths', 'fdrTerm', [1, 3, 6, 12].map(monthsOpt)),
-        { k: 'ratePercent', type: 'percent', label: 'rate', hint: 'rateHint' },
+        { k: 'ratePercent', type: 'percent', label: 'rate', placeholder: 'ratePh' },
         { k: 'totalYears', type: 'dec', label: 'totalYears', hint: 'totalTenureHint' },
         { k: 'totalExtraMonths', type: 'int', label: 'totalExtraMonths' },
         { k: 'openingDate', type: 'date', label: 'openingDate' },
@@ -69,7 +68,7 @@ export const PRODUCTS = {
         ] : []),
       ];
     },
-    onChange: (k, v, cfg) => { if (k === 'tenureMonths') v.ratePercent = rateOf(cfg, 'fdr', v.tenureMonths); },
+    onChange: () => {},
     engineInput: (v) => {
       const total = Math.round((Number(v.totalYears) || 0) * 12 + (Number(v.totalExtraMonths) || 0));
       return { ...v, totalMonths: total, renewalRatePercent: blank(v.renewalRatePercent) ? undefined : v.renewalRatePercent };
@@ -89,14 +88,14 @@ export const PRODUCTS = {
     id: 'tbsd', title: 'tbsd', full: 'tbsdFull', monthlyTab: 'tabMonthly', tableKey: 'months',
     defaults: (cfg) => ({
       mode: 'onetime', amount: '500000', tenureMonths: String(cfg.defaults.tbsdMonths), tenureYears: '',
-      ratePercent: rateOf(cfg, 'tbsd', 'default'), openingDate: todayISO(), taxStatus: 'submitted',
+      ratePercent: '', openingDate: todayISO(), taxStatus: 'submitted',
     }),
     fields: (cfg, v) => [
       seg('mode', 'depositMode', [{ v: 'onetime', lk: 'modeOnetime' }, { v: 'monthly', lk: 'modeMonthly' }]),
       { k: 'amount', type: 'money', label: v.mode === 'monthly' ? 'monthlyDeposit' : 'initialDeposit' },
       seg('tenureMonths', 'tenure', (cfg.tbsd.tenures || [6, 12]).map(monthsOpt), { overriddenBy: 'tenureYears' }),
       { k: 'tenureYears', type: 'dec', label: 'tbsdManualYears', hint: 'tbsdManualHint' },
-      { k: 'ratePercent', type: 'percent', label: 'rate', hint: 'rateHint' },
+      { k: 'ratePercent', type: 'percent', label: 'rate', placeholder: 'ratePh' },
       taxSeg(),
       { k: 'openingDate', type: 'date', label: 'openingDate' },
     ],
@@ -114,6 +113,38 @@ export const PRODUCTS = {
       ['principal', f.m(s.principal)], ['grossInterest', f.m(s.grossInterest)], ['grossAmount', f.m(s.grossAmount), 'strong'],
       [s.compound ? 'netInterestCredited' : 'netInterestPaid', f.m(s.netInterestPaid)],
       [s.compound ? 'finalPayable' : 'finalPrincipal', f.m(s.finalPrincipalPayable)], ['maturityDate', f.d(s.maturityDate)],
+    ],
+  },
+  loan: {
+    id: 'loan', kind: 'loan', title: 'loan', full: 'loanFull', monthlyTab: 'tabSchedule', tableKey: 'months',
+    defaults: () => ({
+      amount: '1000000', ratePercent: '', loanYears: '5', loanExtraMonths: '0', method: 'reducing',
+      openingDate: todayISO(), processingFeePercent: '', otherFees: '',
+    }),
+    fields: () => [
+      { k: 'amount', type: 'money', label: 'loanAmount' },
+      { k: 'ratePercent', type: 'percent', label: 'loanRate', placeholder: 'ratePh' },
+      { k: 'loanYears', type: 'dec', label: 'loanYears' },
+      { k: 'loanExtraMonths', type: 'int', label: 'loanExtraMonths', hint: 'loanTenureHint' },
+      seg('method', 'loanMethod', [{ v: 'reducing', lk: 'mReducing' }, { v: 'flat', lk: 'mFlat' }]),
+      { k: 'openingDate', type: 'date', label: 'disbursementDate' },
+      { k: 'processingFeePercent', type: 'percent', label: 'processingFeePct', placeholder: 'optionalPh' },
+      { k: 'otherFees', type: 'money', label: 'otherUpfront', placeholder: 'optionalPh' },
+    ],
+    onChange: () => {},
+    engineInput: (v) => ({
+      ...v, tenureMonths: Math.round((Number(v.loanYears) || 0) * 12 + (Number(v.loanExtraMonths) || 0)),
+    }),
+    monthlyCols: (f) => [
+      { h: 'colMonth', f: (r) => f.n(r.n) }, { h: 'colDate', f: (r) => f.d(r.date) },
+      { h: 'colOpening', f: (r) => f.m(r.opening), num: 1 }, { h: 'colEmi', f: (r) => f.m(r.emi), num: 1 },
+      { h: 'colInterestPart', f: (r) => f.m(r.interest), num: 1 }, { h: 'colPrincipalPart', f: (r) => f.m(r.principal), num: 1 },
+      { h: 'colClosing', f: (r) => f.m(r.closing), num: 1 },
+    ],
+    summaryRows: (s, f) => [
+      ['loanAmount', f.m(s.principal)], ['monthlyEmi', f.m(s.emi), 'strong'], ['totalInterest', f.m(s.totalInterest)],
+      ['totalPayable', f.m(s.totalPayable), 'strong'], ['installments', f.n(s.tenureMonths)],
+      ['firstEmi', f.d(s.firstEmiDate)], ['lastEmi', f.d(s.lastEmiDate)],
     ],
   },
 };

@@ -32,8 +32,9 @@ export const DEFAULT_CONFIG = {
     dps: { min: 1, max: 10000000000 },
     fdr: { min: 1, max: 10000000000 },
     tbsd: { min: 1, max: 10000000000 },
+    loan: { min: 1, max: 10000000000 },
   },
-  dps: { compoundingMonths: 3, dayCount: 'monthly' }, // compoundingMonths: 0 = simple, 1, 3, 6, 12
+  dps: { compoundingMonths: 1, dayCount: 'monthly' }, // PPS: interest compounds monthly (not user-editable); engine still supports 0 = simple, 3, 6, 12
   fdr: { compoundingMonths: 3, dayCount: 'monthly' },
   // interestMode: 'compound' = net interest (after source tax) is credited monthly and compounds; 'payout' = paid out monthly
   tbsd: { dayCount: 'monthly', interestMode: 'compound', minMonths: 6, tenures: [6, 12, 24, 36, 48, 60] }, // months
@@ -45,7 +46,11 @@ const KEY = 'pbdc.config.v1';
 export function loadConfig() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return merge(structuredClone(DEFAULT_CONFIG), JSON.parse(raw));
+    if (raw) {
+      const c = merge(structuredClone(DEFAULT_CONFIG), JSON.parse(raw));
+      c.dps.compoundingMonths = DEFAULT_CONFIG.dps.compoundingMonths; // fixed rule: ignore an older saved value
+      return c;
+    }
   } catch (e) { /* ignore */ }
   return structuredClone(DEFAULT_CONFIG);
 }

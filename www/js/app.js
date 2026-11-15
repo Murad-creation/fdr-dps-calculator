@@ -43,6 +43,7 @@ const ICONS = {
   dps: `<svg viewBox="0 0 64 64"><ellipse cx="30" cy="40" rx="19" ry="17" style="fill:var(--g)"/><rect x="24" y="14" width="12" height="9" rx="3" style="fill:var(--gd)"/><circle cx="46" cy="30" r="11" style="fill:var(--or)"/><text x="46" y="35" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">৳</text></svg>`,
   fdr: `<svg viewBox="0 0 64 64"><rect x="10" y="8" width="38" height="48" rx="6" style="fill:var(--g)"/><rect x="17" y="18" width="22" height="3.5" rx="1.7" fill="#d8f3e2"/><rect x="17" y="27" width="22" height="3.5" rx="1.7" fill="#d8f3e2"/><rect x="17" y="36" width="14" height="3.5" rx="1.7" fill="#d8f3e2"/><circle cx="46" cy="44" r="12" style="fill:var(--or)"/><text x="46" y="50" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">%</text></svg>`,
   tbsd: `<svg viewBox="0 0 64 64"><rect x="8" y="12" width="40" height="40" rx="6" style="fill:var(--g)"/><rect x="8" y="12" width="40" height="11" rx="5" style="fill:var(--gd)"/><rect x="16" y="30" width="8" height="6" rx="1.5" fill="#d8f3e2"/><rect x="28" y="30" width="8" height="6" rx="1.5" fill="#d8f3e2"/><rect x="16" y="40" width="8" height="6" rx="1.5" fill="#d8f3e2"/><circle cx="46" cy="42" r="13" style="fill:var(--or)"/><text x="46" y="48" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">৳</text></svg>`,
+  loan: `<svg viewBox="0 0 64 64"><rect x="6" y="26" width="34" height="26" rx="4" style="fill:var(--g)"/><path d="M6 30l17-16 17 16z" style="fill:var(--gd)"/><rect x="20" y="38" width="6" height="14" rx="1.5" fill="#d8f3e2"/><circle cx="46" cy="40" r="14" style="fill:var(--or)"/><text x="46" y="46" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">%</text></svg>`,
   details: `<svg viewBox="0 0 64 64"><rect x="12" y="8" width="40" height="48" rx="6" style="fill:var(--g)"/><rect x="20" y="20" width="24" height="4" rx="2" fill="#d8f3e2"/><rect x="20" y="30" width="24" height="4" rx="2" fill="#d8f3e2"/><rect x="20" y="40" width="14" height="4" rx="2" fill="#d8f3e2"/></svg>`,
   settings: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="18" fill="none" stroke="#9aa3ad" stroke-width="9" stroke-dasharray="7 7.07"/><circle cx="32" cy="32" r="14" fill="#9aa3ad"/><circle cx="32" cy="32" r="6" fill="#fff"/></svg>`,
   lang: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" style="fill:var(--g)"/><text x="24" y="38" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">A</text><text x="42" y="42" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">অ</text></svg>`,
@@ -64,6 +65,10 @@ const estNote = () => `<p class="est">${t('estimateBanner')}</p>`;
 function methodList(p, r) {
   const m = r.meta;
   const rows = [];
+  if (p === 'loan') {
+    rows.push([t('loanMethod'), t(m.method === 'flat' ? 'mFlat' : 'mReducing')]);
+    return `<ul class="kv">${rows.map(([a, b]) => `<li><span>${esc(a)}</span><b>${esc(b)}</b></li>`).join('')}</ul><p class="note">${t(m.method === 'flat' ? 'loanFlatNote' : 'loanReducingNote')}</p>`;
+  }
   if (p === 'dps') {
     rows.push([t('mCompounding'), m.compoundingMonths > 0 ? t('mEveryN', { n: localizeDigits(m.compoundingMonths, L()) }) : t('mSimple')]);
   }
@@ -101,12 +106,12 @@ function viewHome() {
   const title = hasName ? esc(profile.name) : t('profileSetup');
   const sub = hasName || line ? esc(line || t('profileEdit')) : t('profileSetupSub');
   const photo = profile.photo ? `<img src="${profile.photo}" alt="">` : ICONS.user;
-  return `<div class="hero light"><img class="brandlogo" src="img/logo-full.png" alt="Pubali Bank PLC"></div>
+  return `<div class="hero"><i class="orb o1"></i><i class="orb o2"></i><img class="brandlogo" src="img/logo-full.png" alt="Pubali Bank PLC"></div>
   <main class="home">
     <a class="welcome" href="#/profile"><div class="avatar">${photo}</div><div class="wtxt"><h2>${title}</h2><p>${sub}</p></div><span class="edit">✎</span></a>
     <div class="grid">
       ${tile('#/dps', 'dps', t('dps'), t('dpsFull'), 'dps')}${tile('#/fdr', 'fdr', t('fdr'), t('fdrFull'), 'fdr')}
-      ${tile('#/tbsd', 'tbsd', t('tbsd'), t('tbsdFull'), 'tbsd')}${tile(`#/details/${last || 'dps'}`, 'details', t('lastResult'), '', 'alt')}
+      ${tile('#/tbsd', 'tbsd', t('tbsd'), t('tbsdFull'), 'tbsd')}${tile('#/loan', 'loan', t('loan'), t('loanFull'), 'loan')}${tile(`#/details/${last || 'dps'}`, 'details', t('lastResult'), '', 'alt wide')}
     </div></main>${nav('home')}`;
 }
 
@@ -146,6 +151,42 @@ function bindProfile() {
 
 /* ---------------- Calculator ---------------- */
 function optLabel(o) { return o.lk ? t(o.lk) : `${localizeDigits(o.num, L())} ${t(o.sk)}`; }
+const loanYearCols = () => [
+  { h: 'colYear', f: (y) => localizeDigits(y.year, L()) }, { h: 'colEmi', f: (y) => F.m(y.emi), num: 1 },
+  { h: 'colInterestPart', f: (y) => F.m(y.interest), num: 1 }, { h: 'colPrincipalPart', f: (y) => F.m(y.principal), num: 1 },
+  { h: 'colClosing', f: (y) => F.m(y.closing), num: 1 },
+];
+const loanEstNote = () => `<p class="est">${t('loanEstimate')}</p>`;
+function loanCard(r) {
+  const s = r.summary;
+  const total = s.totalPayable || 1;
+  const pw = ((s.principal / total) * 100).toFixed(2), iw = (100 - pw).toFixed(2);
+  const row = (k, v, cls = '') => `<div class="row ${cls}"><span>${t(k)}</span><b>${v}</b></div>`;
+  const up = s.upfront > 0
+    ? `<div class="less">${t('upfrontCharges')}</div>${row('processingFee', M(s.processingFee))}${row('otherUpfrontShort', M(s.otherFees))}${row('netReceived', M(s.netDisbursed), 'gross')}` : '';
+  return `<section class="card result">
+    <div class="take"><span>${t('monthlyEmi')}</span><strong>${M(s.emi)}</strong>
+      <div class="chips"><em>${localizeDigits(s.tenureMonths, L())} ${t('months')}</em><em>${localizeDigits(s.ratePct, L())}% · ${t(s.method === 'flat' ? 'mFlat' : 'mReducing')}</em></div></div>
+    <div class="split" role="img"><i class="sp" style="width:${pw}%"></i><i class="sd" style="width:${iw}%"></i></div>
+    <div class="legend"><span><i class="sp"></i>${t('legLoanPrincipal')}</span><span><i class="sd"></i>${t('legLoanInterest')}</span></div>
+    ${row('loanAmount', M(s.principal))}${row('totalInterest', M(s.totalInterest))}${row('totalPayable', M(s.totalPayable), 'gross')}
+    ${up}
+    ${row('firstEmi', F.d(s.firstEmiDate))}${row('lastEmi', F.d(s.lastEmiDate))}
+    ${s.equivalentRatePct != null ? row('equivRate', `${localizeDigits(s.equivalentRatePct.toFixed(2), L())}%`) : ''}
+    <a class="btn" href="#/details/loan">${t('viewDetails')}</a>${loanEstNote()}</section>`;
+}
+function loanSummaryTab(r) {
+  const s = r.summary;
+  const li = (k, v, cls = '') => `<li class="${cls}"><span>${t(k)}</span><b>${v}</b></li>`;
+  return `<section class="card"><h3>${t('tabSummary')}</h3><ul class="kv">
+    ${li('loanAmount', F.m(s.principal))}${li('monthlyEmi', M(s.emi), 'take')}${li('totalInterest', F.m(s.totalInterest))}
+    ${li('totalPayable', F.m(s.totalPayable), 'strong')}${li('installments', F.n(s.tenureMonths))}
+    ${s.lastEmi !== s.emi ? li('lastEmiAmt', F.m(s.lastEmi)) : ''}${li('firstEmi', F.d(s.firstEmiDate))}${li('lastEmi', F.d(s.lastEmiDate))}
+    ${s.upfront > 0 ? `${li('processingFee', F.m(s.processingFee))}${li('otherUpfrontShort', F.m(s.otherFees))}${li('netReceived', F.m(s.netDisbursed), 'strong')}${li('totalCost', F.m(s.totalCost))}` : ''}
+    ${s.equivalentRatePct != null ? li('equivRate', `${localizeDigits(s.equivalentRatePct.toFixed(2), L())}%`) : ''}</ul></section>
+    <section class="card"><h3>${t('methodUsed')}</h3>${methodList('loan', r)}</section>`;
+}
+
 function fieldsHtml(p) {
   const v = ensure(p);
   return PRODUCTS[p].fields(cfg, v).map((f) => {
@@ -159,7 +200,7 @@ function fieldsHtml(p) {
     }
     if (f.type === 'date') return `<label class="fld">${label}<input type="date" data-k="${f.k}" value="${esc(v[f.k])}"></label>`;
     const prefix = f.type === 'money' ? '<em>৳</em>' : f.type === 'percent' ? '<em>%</em>' : '';
-    const ph = f.placeholderFrom ? esc(v[f.placeholderFrom]) : '';
+    const ph = f.placeholderFrom ? esc(v[f.placeholderFrom]) : f.placeholder ? esc(t(f.placeholder)) : '';
     return `<label class="fld">${label}<div class="inp">${prefix}<input data-k="${f.k}" inputmode="${f.type === 'int' ? 'numeric' : 'decimal'}" autocomplete="off" value="${esc(v[f.k])}" placeholder="${ph}"></div>${hint}</label>`;
   }).join('');
 }
@@ -172,6 +213,7 @@ function splitBar(s) {
   <div class="legend"><span><i class="sp"></i>${t('legPrincipal')}</span><span><i class="si"></i>${t('legInterest')}</span><span><i class="sd"></i>${t('legDeduction')}</span></div>`;
 }
 function resultCard(p, r) {
+  if (p === 'loan') return loanCard(r);
   const s = r.summary;
   const rows = [
     `<div class="row"><span>${t('sourceTax')} (${localizeDigits(s.taxRatePct, L())}%)</span><b>${M(s.sourceTax)}</b></div>`,
@@ -191,14 +233,15 @@ function resultCard(p, r) {
 }
 
 function renderResult(p) {
-  const r = compute(p);
   last = p; store('pbdc.last', p);
   const box = $('#result'), sticky = $('#sticky');
   if (!box) return;
+  if (!String(ensure(p).ratePercent ?? '').trim()) { box.innerHTML = `<div class="card info">${t('rateEnter')}</div>`; sticky.classList.add('hide'); return; }
+  const r = compute(p);
   if (r.errors.length) { box.innerHTML = errorsHtml(r.errors); sticky.classList.add('hide'); return; }
   box.innerHTML = resultCard(p, r);
   sticky.classList.remove('hide');
-  sticky.innerHTML = `<div><small>${t('takeHome')}</small><b>${M(r.summary.takeHome)}</b></div><a href="#/details/${p}">${t('details')} ›</a>`;
+  sticky.innerHTML = `<div><small>${t(p === 'loan' ? 'monthlyEmi' : 'takeHome')}</small><b>${M(p === 'loan' ? r.summary.emi : r.summary.takeHome)}</b></div><a href="#/details/${p}">${t('details')} ›</a>`;
 }
 
 function viewCalc(p) {
@@ -237,6 +280,7 @@ function bindCalc(p) {
 
 /* ---------------- Details ---------------- */
 function summaryTab(p, r) {
+  if (p === 'loan') return loanSummaryTab(r);
   const s = r.summary, P = PRODUCTS[p];
   const rows = P.summaryRows(s, F).map(([k, val, cls]) => `<li class="${cls || ''}"><span>${t(k)}</span><b>${val}</b></li>`).join('');
   return `<section class="card"><h3>${t('maturityDetail')}</h3><ul class="kv">${rows}
@@ -260,17 +304,18 @@ function viewDetails(p, tab) {
   if (!PRODUCTS[p]) return `${topBar(t('details'))}<main class="sheet pad"><div class="card"><p>${t('noResult')}</p></div></main>${nav('details')}`;
   const r = compute(p);
   const P = PRODUCTS[p];
-  const tabs = [['summary', 'tabSummary'], ['monthly', P.monthlyTab], ['yearly', 'tabYearly'], ['tax', 'tabTax']];
+  const tabs = p === 'loan' ? [['summary', 'tabSummary'], ['monthly', P.monthlyTab], ['yearly', 'tabYearly']]
+    : [['summary', 'tabSummary'], ['monthly', P.monthlyTab], ['yearly', 'tabYearly'], ['tax', 'tabTax']];
   const head = `${topBar(`${t(P.title)} — ${t('details')}`, `#/${p}`)}
   <div class="tabs">${tabs.map(([k, lk]) => `<a href="#/details/${p}/${k}" class="${tab === k ? 'on' : ''}">${t(lk)}</a>`).join('')}</div>`;
   if (r.errors.length) return `${head}<main class="sheet pad">${errorsHtml(r.errors)}</main>${nav('details')}`;
   let body;
   if (tab === 'monthly') body = `<section class="card">${table(P.monthlyCols(F, r), r[P.tableKey])}</section>`;
-  else if (tab === 'yearly') body = `<section class="card">${table(yearCols(), r.years)}</section>`;
-  else if (tab === 'tax') body = taxTab(p, r);
+  else if (tab === 'yearly') body = `<section class="card">${table(p === 'loan' ? loanYearCols() : yearCols(), r.years)}</section>`;
+  else if (tab === 'tax' && p !== 'loan') body = taxTab(p, r);
   else body = summaryTab(p, r);
   return `${head}<main class="sheet pad">${body}
-    <div class="actions"><button class="btn" id="print" type="button">${t('print')}</button><button class="btn ghost" id="csv" type="button">${t('csv')}</button></div>${estNote()}</main>${nav('details')}`;
+    <div class="actions"><button class="btn" id="print" type="button">${t('print')}</button><button class="btn ghost" id="csv" type="button">${t('csv')}</button></div>${p === 'loan' ? loanEstNote() : estNote()}</main>${nav('details')}`;
 }
 
 /* ---------------- Statement (print) + CSV ---------------- */
@@ -289,6 +334,16 @@ function inputsTable(p) {
 }
 function statementHtml(p, r) {
   const P = PRODUCTS[p], s = r.summary;
+  if (p === 'loan') {
+    return `<h1>পূবালী ব্যাংক পিএলসি / PUBALI BANK PLC</h1><h2>${t('statement')} — ${t(P.title)} (${t(P.full)})</h2>
+  <p>${t('generatedOn')}: ${F.d(new Date().toISOString().slice(0, 10))}</p>
+  ${profile.name.trim() ? `<p>${t('preparedBy')}: ${esc([profile.name, profile.designation, profile.branch].map((x) => x.trim()).filter(Boolean).join(', '))}</p>` : ''}
+  <h3>${t('inputs')}</h3>${inputsTable(p)}
+  ${loanSummaryTab(r)}
+  <h3>${t(P.monthlyTab)}</h3>${table(P.monthlyCols(F, r), r.months)}
+  <h3>${t('tabYearly')}</h3>${table(loanYearCols(), r.years)}
+  <p class="est">${t('loanEstimate')}</p>`;
+  }
   const eTotal = r.exciseRows.reduce((a, e) => a + e.duty, 0);
   return `<h1>পূবালী ব্যাংক পিএলসি / PUBALI BANK PLC</h1><h2>${t('statement')} — ${t(P.title)} (${t(P.full)})</h2>
   <p>${t('generatedOn')}: ${F.d(new Date().toISOString().slice(0, 10))}</p>
@@ -312,11 +367,20 @@ function doCsv(p) {
   const q = (x) => `"${String(x).replace(/"/g, '""')}"`;
   const plain = (cols, rows) => [cols.map((c) => q(t(c.h))).join(','), ...rows.map((row) => cols.map((c) => q(c.f(row).replace(/<[^>]*>/g, '')) ).join(','))].join('\n');
   const s = r.summary, P = PRODUCTS[p];
+  if (p === 'loan') {
+    const lrows = [[t('loanAmount'), F.m(s.principal)], [t('monthlyEmi'), F.m(s.emi)], [t('totalInterest'), F.m(s.totalInterest)], [t('totalPayable'), F.m(s.totalPayable)], [t('upfrontCharges'), F.m(s.upfront)], [t('netReceived'), F.m(s.netDisbursed)]];
+    const ltext = ['\uFEFF' + q(t('statement') + ' - ' + t(P.title)), '', ...lrows.map((x) => x.map(q).join(',')), '', plain(P.monthlyCols(F, r), r.months), '', plain(loanYearCols(), r.years), '', q(t('loanEstimate'))].join('\n');
+    const la = document.createElement('a');
+    la.href = URL.createObjectURL(new Blob([ltext], { type: 'text/csv;charset=utf-8' }));
+    la.download = 'pubali-loan-emi-statement.csv';
+    document.body.appendChild(la); la.click(); la.remove();
+    return;
+  }
   const sumRows = [[t('grossAmount'), F.m(s.grossAmount)], [t('sourceTax'), F.m(s.sourceTax)], [t('exciseDuty'), F.m(s.excise)], [t('otherCharges'), F.m(s.otherCharges)], [t('totalDeduction'), F.m(s.totalDeductions)], [t('takeHome'), F.m(s.takeHome)]];
   const text = ['﻿' + q(t('statement') + ' - ' + t(P.title)), '', ...sumRows.map((x) => x.map(q).join(',')), '', plain(P.monthlyCols(F, r), r[P.tableKey]), '', plain(yearCols(), r.years), '', plain(exciseCols(), r.exciseRows), '', q(t('estimateNote'))].join('\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
-  a.download = `pubali-${p}-statement.csv`;
+  a.download = `pubali-${p === 'dps' ? 'pps' : p}-statement.csv`;
   document.body.appendChild(a); a.click(); a.remove();
 }
 
@@ -330,21 +394,14 @@ function selInput(path, label, options, num) {
   return `<label class="fld sm"><span class="lbl">${esc(label)}</span><select data-path="${path}" ${num ? 'data-num="1"' : ''}>${options.map(([v, l]) => `<option value="${v}" ${String(get(cfg, path)) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
 }
 function viewSettings() {
-  const cm = [[0, t('cmSimple')], [1, t('cmMonthly')], [3, t('cmQuarterly')], [6, t('cmHalf')], [12, t('cmYearly')]];
   const slabs = cfg.excise.slabs.map((s, i) => `<div class="slab"><input data-slab="${i}" data-f="upTo" inputmode="numeric" placeholder="${t('sNoLimit')}" value="${s.upTo ?? ''}"><input data-slab="${i}" data-f="duty" inputmode="numeric" value="${s.duty}"><button type="button" class="x" data-del="${i}" aria-label="remove">×</button></div>`).join('');
   return `${topBar(t('settings'))}<main class="sheet pad">
-  <section class="card about"><h3>${t('sAbout')}</h3><ul class="kv"><li><span>${t('version')}</span><b>${APP_VERSION}</b></li></ul></section>
   <section class="card"><h3>${t('sTheme')}</h3><div class="themes">${THEMES.map((k) => `<button type="button" class="swatch ${theme === k ? 'on' : ''}" data-theme="${k}"><i class="sw-${k}"></i><span>${t(`th_${k}`)}</span></button>`).join('')}</div></section>
   <section class="card"><h3>${t('sLanguage')}</h3><div class="seg">${[['en', 'langEn'], ['bn', 'langBn']].map(([c, k]) => `<button type="button" class="${L() === c ? 'on' : ''}" data-lang="${c}">${t(k)}</button>`).join('')}</div></section>
-  <section class="card"><h3>${t('sRates')}</h3><p class="note">${t('sRatesNote')}</p>
-    <h4>${t('dps')}</h4><div class="g3">${[3, 5, 7].map((y) => numInput(`rates.dps.${y}`, `${localizeDigits(y, L())} ${t('years')}`, '%')).join('')}</div>
-    <h4>${t('fdr')}</h4><div class="g2">${[1, 3, 6, 12].map((m) => numInput(`rates.fdr.${m}`, m === 12 ? `1 ${t('year')}`.replace('1', localizeDigits(1, L())) : `${localizeDigits(m, L())} ${t('months')}`, '%')).join('')}</div>
-    <h4>${t('tbsd')}</h4>${numInput('rates.tbsd.default', t('rate'), '%')}</section>
   <section class="card"><h3>${t('sTax')}</h3><div class="g2">${numInput('tax.submitted', t('submitted'), '%')}${numInput('tax.notSubmitted', t('notSubmitted'), '%')}</div></section>
   <section class="card"><h3>${t('sExcise')}</h3><div class="slabhead"><span>${t('sUpTo')}</span><span>${t('sDuty')}</span></div><div id="slabs">${slabs}</div>
     <button type="button" class="btn ghost" id="addSlab">${t('sAddSlab')}</button></section>
   <section class="card"><h3>${t('sMethods')}</h3>
-    ${selInput('dps.compoundingMonths', t('sDpsCm'), cm, true)}
     ${selInput('tbsd.interestMode', t('sTbsdMode'), [['compound', t('tm_compound')], ['payout', t('tm_payout')]])}
     ${selInput('excise.basis', t('sExBasis'), [['principal', t('eb_principal')], ['principal_plus_interest', t('eb_principal_plus_interest')]])}</section>
   <section class="card"><h3>${t('sDefaults')}</h3>
@@ -354,8 +411,11 @@ function viewSettings() {
     <label class="fld sm"><span class="lbl">${t('sTbsdTenures')}</span><div class="inp"><input id="tbsdTen" value="${cfg.tbsd.tenures.join(', ')}"></div></label>
     ${selInput('defaults.tbsdMonths', `${t('tbsd')} (${t('months')})`, cfg.tbsd.tenures.map((m) => [m, localizeDigits(m, L())]), true)}</section>
   <section class="card"><h3>${t('sOther')}</h3><div class="g3">${['dps', 'fdr', 'tbsd'].map((k) => numInput(`otherCharges.${k}`, t(k))).join('')}</div></section>
-  <section class="card"><h3>${t('sLimits')}</h3>${['dps', 'fdr', 'tbsd'].map((k) => `<h4>${t(k)}</h4><div class="g2">${numInput(`limits.${k}.min`, t('sMin'))}${numInput(`limits.${k}.max`, t('sMax'))}</div>`).join('')}</section>
-  <button type="button" class="btn ghost danger" id="reset">${t('sReset')}</button><p class="note center" id="saved"></p></main>${nav('settings')}`;
+  <section class="card"><h3>${t('sLimits')}</h3>${['dps', 'fdr', 'tbsd', 'loan'].map((k) => `<h4>${t(k)}</h4><div class="g2">${numInput(`limits.${k}.min`, t('sMin'))}${numInput(`limits.${k}.max`, t('sMax'))}</div>`).join('')}</section>
+  <button type="button" class="btn ghost danger" id="reset">${t('sReset')}</button><p class="note center" id="saved"></p>
+  <section class="card about"><h3>${t('sAbout')}</h3><ul class="kv"><li><span>${t('version')}</span><b>${APP_VERSION}</b></li>
+    <li><span>${t('sDeveloper')}</span><b><a class="mail" href="mailto:muradz.official@gmail.com">muradz.official@gmail.com</a></b></li></ul></section>
+</main>${nav('settings')}`;
 }
 function bindSettings() {
   const flash = () => { const s = $('#saved'); if (s) s.textContent = `✓ ${t('sSaved')}`; };
@@ -417,7 +477,7 @@ function render() {
 function showSplash() {
   const d = document.createElement('div');
   d.id = 'splash';
-  d.innerHTML = `<img src="img/logo.png" alt=""><h1>পূবালী ব্যাংক পিএলসি</h1><h2>PUBALI BANK PLC</h2><p>${esc(t('appTitle'))}</p><small>${t('version')} ${APP_VERSION}</small>`;
+  d.innerHTML = `<img src="img/logo-full.png" alt="Pubali Bank PLC"><small>${t('version')} ${APP_VERSION}</small>`;
   document.body.appendChild(d);
   setTimeout(() => d.classList.add('out'), 1400);
   setTimeout(() => d.remove(), 1900);

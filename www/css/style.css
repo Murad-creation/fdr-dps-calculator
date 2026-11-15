@@ -136,11 +136,9 @@ html[data-theme=dark] .tile .ico,html[data-theme=dark] .tile.fdr .ico,html[data-
 .sw-green{background:linear-gradient(135deg,#0d7a33,#1aa84f)}.sw-blue{background:linear-gradient(135deg,#12388a,#2f6fe4)}.sw-purple{background:linear-gradient(135deg,#43228a,#7c4ddb)}.sw-dark{background:linear-gradient(135deg,#08100c,#1f4431)}
 
 /* ---------- splash ---------- */
-#splash{position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,var(--gdd),var(--gd) 55%,var(--g));color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;transition:opacity .45s ease}
-#splash img{width:116px;height:116px;border-radius:50%;box-shadow:0 0 0 3px #ffffff66,0 12px 30px #0004;margin-bottom:16px}
-#splash h1{font-size:28px;font-weight:800}#splash h2{font-family:Georgia,"Times New Roman",serif;font-size:20px;letter-spacing:.8px}
-#splash p{opacity:.92;margin-top:12px;font-size:16px;font-weight:600}
-#splash small{position:absolute;bottom:calc(30px + env(safe-area-inset-bottom));opacity:.88;font-size:13px;letter-spacing:.4px}
+#splash{position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,#085a26,#0d7a33 55%,#1aa84f);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .45s ease}
+#splash img{width:min(78%,360px);height:auto;filter:brightness(0) invert(1)}
+#splash small{position:absolute;bottom:calc(30px + env(safe-area-inset-bottom));opacity:.8;font-size:12.5px;letter-spacing:.4px}
 #splash.out{opacity:0;pointer-events:none}
 
 /* ---------- print statement ---------- */
@@ -155,8 +153,16 @@ html[data-theme=dark] .tile .ico,html[data-theme=dark] .tile.fdr .ico,html[data-
   th{position:static}.tablewrap{overflow:visible}table{font-size:10px}tr{page-break-inside:avoid}
 }
 
-/* ---------- light hero with the full Pubali logo ---------- */
-.hero.light{background:linear-gradient(180deg,#fff,#f3faf6);justify-content:center;color:var(--ink)}
-.brandlogo{display:block;width:min(80%,340px);height:auto;position:relative}
-#app.is-home .hero.light{padding:calc(22px + env(safe-area-inset-top)) 18px 40px}
-@media (max-height:720px){#app.is-home .hero.light{padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:34px}.brandlogo{width:min(72%,300px)}}
+/* ---------- hero: themed green, logo drawn in white ---------- */
+.brandlogo{display:block;width:min(80%,340px);height:auto;position:relative;filter:brightness(0) invert(1)}
+.card.info{background:var(--g50);border-color:var(--g100);color:var(--title);font-weight:600;text-align:center}
+.mail{color:var(--title);text-decoration:underline;word-break:break-all}
+
+/* loan tile + 5-tile home grid (3 rows, last tile spans both columns) */
+.home .grid{grid-template-rows:1fr 1fr 1fr}
+.tile .ico{width:clamp(44px,8vh,84px);height:clamp(44px,8vh,84px)}
+.tile.loan .ico{background:linear-gradient(145deg,#f3eefe,#e3d8fb)}
+html[data-theme=dark] .tile.loan .ico{background:linear-gradient(145deg,#1c3327,#16291f)}
+.tile.wide{grid-column:1/-1;flex-direction:row;gap:14px}
+.tile.wide .ico{margin-bottom:0}.tile.wide small{display:none}
+@media (max-height:720px){.tile .ico{width:clamp(38px,7.4vh,60px);height:clamp(38px,7.4vh,60px)}.tile .tt{font-size:clamp(15px,2.4vh,19px)}}

@@ -1,7 +1,7 @@
 // English / Bangla strings. Missing Bangla keys fall back to English.
 const en = {
   appTitle: 'Deposit Calculator', bank: 'PUBALI BANK PLC', home: 'Home', details: 'Details', settings: 'Settings', back: 'Back',
-  dps: 'DPS', dpsFull: 'Deposit Pension Scheme', fdr: 'FDR', fdrFull: 'Fixed Deposit Receipt', tbsd: 'TBSD', tbsdFull: 'Target Based Small Deposit',
+  dps: 'PPS', dpsFull: 'Pubali Pension Scheme', fdr: 'FDR', fdrFull: 'Fixed Deposit Receipt', tbsd: 'TBSD', tbsdFull: 'Target Based Small Deposit',
   lastResult: 'Last Result', language: 'বাংলা', pickProduct: 'Choose a deposit product',
   estimateBanner: 'Estimates only. Actual bank-posted amounts may differ.',
   estimateNote: 'This is an estimate based on the settings in this app. Actual amounts posted by the bank (rates, tax, excise duty, rounding) may differ. Please confirm with your branch.',
@@ -47,8 +47,10 @@ const en = {
   sRoundMode: 'Rounding mode', sRoundUnit: 'Round to', ru_paisa: 'Paisa', ru_taka: 'Whole taka', rmode_half_up: 'Half up', rmode_floor: 'Round down', rmode_ceil: 'Round up', rmode_bankers: 'Banker’s',
   sDefaults: 'Default Tenures', sOther: 'Other Applicable Charges (flat, BDT)', sLimits: 'Deposit Limits (BDT)', sMin: 'Min', sMax: 'Max',
   sTbsdTenures: 'TBSD tenure options (months, comma separated)', sReset: 'Reset to defaults', sSaved: 'Saved on this device',
-  sDpsCm: 'DPS interest capitalisation', sDpsDc: 'DPS day count', sFdrCm: 'FDR default compounding', sFdrDc: 'FDR day count', sTbsdDc: 'TBSD day count', sExBasis: 'Excise duty balance basis',
+  sDpsCm: 'PPS interest capitalisation', sDpsDc: 'PPS day count', sFdrCm: 'FDR default compounding', sFdrDc: 'FDR day count', sTbsdDc: 'TBSD day count', sExBasis: 'Excise duty balance basis',
   sConfirmReset: 'Reset all settings to defaults?',
+  // v5 additions
+  ratePh: 'e.g. 8.5', rateEnter: 'Enter the annual interest rate to see the result.', sDeveloper: 'Developed by', sDevMail: 'Contact',
   // v4 additions
   profile: 'Profile', profileSetup: 'Set up your profile', profileSetupSub: 'Add your name, designation, branch and photo', profileEdit: 'Tap to edit your profile',
   pName: 'Name', pDesignation: 'Designation', pBranch: 'Branch Name', pChoose: 'Choose photo', pChange: 'Change photo', pRemove: 'Remove photo', preparedBy: 'Prepared by',
@@ -66,11 +68,25 @@ const en = {
   colNetIntCredit: 'Net Interest Credited', mTbsdMode: 'Monthly interest', tm_compound: 'Credited monthly, compounded (net of tax)', tm_payout: 'Paid out monthly (no compounding)',
   sTbsdMode: 'TBSD monthly interest', sTbsdMin: 'TBSD minimum tenure (months)', sLanguage: 'Language', langEn: 'English', langBn: 'বাংলা',
   err_total_tenure_invalid: 'Total tenure must be at least one FDR term and a whole multiple of it.', err_tenure_min: 'Tenure is below the minimum allowed (6 months for TBSD).',
+  // v6 loan
+  loan: 'Loan & EMI', loanFull: 'Loan EMI Calculator', monthlyEmi: 'Monthly EMI', loanAmount: 'Loan Amount', loanRate: 'Interest Rate (% per year)',
+  loanYears: 'Tenure (years)', loanExtraMonths: 'Extra months', loanTenureHint: 'Total tenure = years + extra months (e.g. 2 years + 6 months = 30 installments).',
+  loanMethod: 'Interest Method', mReducing: 'Reducing balance', mFlat: 'Flat rate', disbursementDate: 'Loan Start (Disbursement) Date',
+  processingFeePct: 'Processing fee (% of loan, optional)', otherUpfront: 'Other upfront charges (optional)', optionalPh: 'Optional',
+  tabSchedule: 'EMI Schedule', colEmi: 'EMI', colInterestPart: 'Interest', colPrincipalPart: 'Principal',
+  totalInterest: 'Total Interest', totalPayable: 'Total Payable (Principal + Interest)', upfrontCharges: 'Upfront charges', processingFee: 'Processing fee',
+  otherUpfrontShort: 'Other upfront charges', netReceived: 'Net amount received', totalCost: 'Total cost of loan (interest + charges)',
+  firstEmi: 'First EMI date', lastEmi: 'Last EMI date', lastEmiAmt: 'Last EMI amount', equivRate: 'Equivalent reducing-balance rate',
+  legLoanPrincipal: 'Principal', legLoanInterest: 'Interest', loanOutstanding: 'Outstanding',
+  loanReducingNote: 'Reducing balance: interest is charged each month on the outstanding principal. The last EMI is adjusted for rounding.',
+  loanFlatNote: 'Flat rate: interest is charged on the original loan amount for the whole tenure and spread equally across all EMIs.',
+  loanEstimate: 'Estimate only. Actual EMI, fees and charges are set by the bank at sanction; confirm with your branch.',
+  err_fee_invalid: 'Enter a valid fee (0 or more; processing fee up to 100%).',
 };
 
 const bn = {
   appTitle: 'ডিপোজিট ক্যালকুলেটর', bank: 'পূবালী ব্যাংক পিএলসি', home: 'হোম', details: 'বিস্তারিত', settings: 'সেটিংস', back: 'পিছনে',
-  dps: 'ডিপিএস', dpsFull: 'ডিপোজিট পেনশন স্কিম', fdr: 'এফডিআর', fdrFull: 'ফিক্সড ডিপোজিট রিসিপ্ট', tbsd: 'টিবিএসডি', tbsdFull: 'টার্গেট বেইজড স্মল ডিপোজিট',
+  dps: 'পিপিএস', dpsFull: 'পূবালী পেনশন স্কিম', fdr: 'এফডিআর', fdrFull: 'ফিক্সড ডিপোজিট রিসিপ্ট', tbsd: 'টিবিএসডি', tbsdFull: 'টার্গেট বেইজড স্মল ডিপোজিট',
   lastResult: 'সর্বশেষ ফলাফল', language: 'English', pickProduct: 'ডিপোজিট পণ্য বেছে নিন',
   estimateBanner: 'এটি শুধুমাত্র আনুমানিক হিসাব। ব্যাংকের প্রকৃত হিসাব ভিন্ন হতে পারে।',
   estimateNote: 'এই হিসাব অ্যাপের সেটিংসের উপর ভিত্তি করে আনুমানিক। ব্যাংকের প্রকৃত পোস্ট করা পরিমাণ (সুদের হার, কর, আবগারি শুল্ক, রাউন্ডিং) ভিন্ন হতে পারে। অনুগ্রহ করে শাখায় নিশ্চিত হয়ে নিন।',
@@ -111,8 +127,10 @@ const bn = {
   sRoundMode: 'রাউন্ডিং পদ্ধতি', sRoundUnit: 'রাউন্ড করার একক', ru_paisa: 'পয়সা', ru_taka: 'পূর্ণ টাকা', rmode_half_up: 'অর্ধেক হলে উপরে', rmode_floor: 'নিচে', rmode_ceil: 'উপরে', rmode_bankers: 'ব্যাংকার্স',
   sDefaults: 'ডিফল্ট মেয়াদ', sOther: 'অন্যান্য প্রযোজ্য চার্জ (নির্দিষ্ট, টাকা)', sLimits: 'জমার সীমা (টাকা)', sMin: 'সর্বনিম্ন', sMax: 'সর্বোচ্চ',
   sTbsdTenures: 'টিবিএসডি মেয়াদের বিকল্প (মাস, কমা দিয়ে)', sReset: 'ডিফল্টে ফিরুন', sSaved: 'এই ডিভাইসে সংরক্ষিত',
-  sDpsCm: 'ডিপিএস সুদ যুক্ত হওয়ার ব্যবধান', sDpsDc: 'ডিপিএস দিন গণনা', sFdrCm: 'এফডিআর ডিফল্ট চক্রবৃদ্ধি', sFdrDc: 'এফডিআর দিন গণনা', sTbsdDc: 'টিবিএসডি দিন গণনা', sExBasis: 'আবগারি শুল্কের স্থিতির ভিত্তি',
+  sDpsCm: 'পিপিএস সুদ যুক্ত হওয়ার ব্যবধান', sDpsDc: 'পিপিএস দিন গণনা', sFdrCm: 'এফডিআর ডিফল্ট চক্রবৃদ্ধি', sFdrDc: 'এফডিআর দিন গণনা', sTbsdDc: 'টিবিএসডি দিন গণনা', sExBasis: 'আবগারি শুল্কের স্থিতির ভিত্তি',
   sConfirmReset: 'সব সেটিংস ডিফল্টে ফিরিয়ে নেবেন?',
+  // v5 additions
+  ratePh: 'যেমন ৮.৫', rateEnter: 'ফলাফল দেখতে বার্ষিক সুদের হার লিখুন।', sDeveloper: 'ডেভেলপার', sDevMail: 'যোগাযোগ',
   // v4 additions
   profile: 'প্রোফাইল', profileSetup: 'আপনার প্রোফাইল সেট করুন', profileSetupSub: 'নাম, পদবি, শাখার নাম ও ছবি যোগ করুন', profileEdit: 'প্রোফাইল বদলাতে ট্যাপ করুন',
   pName: 'নাম', pDesignation: 'পদবি', pBranch: 'শাখার নাম', pChoose: 'ছবি বেছে নিন', pChange: 'ছবি বদলান', pRemove: 'ছবি সরান', preparedBy: 'প্রস্তুতকারক',
@@ -130,6 +148,20 @@ const bn = {
   colNetIntCredit: 'নিট সুদ জমা', mTbsdMode: 'মাসিক সুদ', tm_compound: 'প্রতি মাসে জমা, চক্রবৃদ্ধি (কর কাটার পর)', tm_payout: 'প্রতি মাসে প্রদান (চক্রবৃদ্ধি নয়)',
   sTbsdMode: 'টিবিএসডি মাসিক সুদ', sTbsdMin: 'টিবিএসডি সর্বনিম্ন মেয়াদ (মাস)', sLanguage: 'ভাষা', langEn: 'English', langBn: 'বাংলা',
   err_total_tenure_invalid: 'মোট মেয়াদ অন্তত একটি এফডিআর মেয়াদ এবং তার পূর্ণ গুণিতক হতে হবে।', err_tenure_min: 'মেয়াদ সর্বনিম্ন সীমার কম (টিবিএসডি-র জন্য ৬ মাস)।',
+  // v6 loan
+  loan: 'লোন ও ইএমআই', loanFull: 'লোন ইএমআই ক্যালকুলেটর', monthlyEmi: 'মাসিক ইএমআই', loanAmount: 'ঋণের পরিমাণ', loanRate: 'সুদের হার (বার্ষিক %)',
+  loanYears: 'মেয়াদ (বছর)', loanExtraMonths: 'অতিরিক্ত মাস', loanTenureHint: 'মোট মেয়াদ = বছর + অতিরিক্ত মাস (যেমন ২ বছর + ৬ মাস = ৩০টি কিস্তি)।',
+  loanMethod: 'সুদ গণনার পদ্ধতি', mReducing: 'হ্রাসমান স্থিতি', mFlat: 'ফ্ল্যাট রেট', disbursementDate: 'ঋণ শুরুর (বিতরণের) তারিখ',
+  processingFeePct: 'প্রসেসিং ফি (ঋণের %, ঐচ্ছিক)', otherUpfront: 'অন্যান্য অগ্রিম চার্জ (ঐচ্ছিক)', optionalPh: 'ঐচ্ছিক',
+  tabSchedule: 'ইএমআই সূচি', colEmi: 'ইএমআই', colInterestPart: 'সুদ', colPrincipalPart: 'আসল',
+  totalInterest: 'মোট সুদ', totalPayable: 'মোট পরিশোধযোগ্য (আসল + সুদ)', upfrontCharges: 'অগ্রিম চার্জ', processingFee: 'প্রসেসিং ফি',
+  otherUpfrontShort: 'অন্যান্য অগ্রিম চার্জ', netReceived: 'নিট হাতে পাওয়া অর্থ', totalCost: 'ঋণের মোট খরচ (সুদ + চার্জ)',
+  firstEmi: 'প্রথম ইএমআই-এর তারিখ', lastEmi: 'শেষ ইএমআই-এর তারিখ', lastEmiAmt: 'শেষ ইএমআই-এর পরিমাণ', equivRate: 'সমতুল্য হ্রাসমান স্থিতির হার',
+  legLoanPrincipal: 'আসল', legLoanInterest: 'সুদ', loanOutstanding: 'অবশিষ্ট ঋণ',
+  loanReducingNote: 'হ্রাসমান স্থিতি: প্রতি মাসে বকেয়া আসলের উপর সুদ ধরা হয়। শেষ কিস্তি রাউন্ডিং অনুযায়ী সমন্বয় করা হয়।',
+  loanFlatNote: 'ফ্ল্যাট রেট: পুরো মেয়াদের জন্য মূল ঋণের উপর সুদ ধরে সব কিস্তিতে সমানভাবে ভাগ করা হয়।',
+  loanEstimate: 'এটি শুধু প্রাক্কলন। প্রকৃত ইএমআই, ফি ও চার্জ ঋণ অনুমোদনের সময় ব্যাংক নির্ধারণ করে; শাখায় নিশ্চিত হয়ে নিন।',
+  err_fee_invalid: 'সঠিক ফি দিন (০ বা তার বেশি; প্রসেসিং ফি সর্বোচ্চ ১০০%)।',
 };
 
 let lang = 'en';

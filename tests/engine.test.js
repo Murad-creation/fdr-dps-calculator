@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_CONFIG } from '../www/js/config.js';
-import { calcDPS, calcFDR, calcTBSD, calcSourceTax, dutyForBalance, exciseByYear, toPaisa } from '../www/js/engine/index.js';
+import { calcDPS, calcFDR, calcTBSD, calcLoan, calcSourceTax, dutyForBalance, exciseByYear, toPaisa } from '../www/js/engine/index.js';
 import { addMonths, isLeap, diffDays } from '../www/js/engine/dates.js';
 import { mulDiv } from '../www/js/engine/money.js';
 
@@ -333,4 +333,81 @@ test('engine returns only integers (paisa)', () => {
   const r = calcDPS(dpsIn({ monthlyInstallment: '3333.33', ratePercent: '7.77', tenureYears: 5 }), cfg());
   for (const v of Object.values(r.summary)) if (typeof v === 'number') assert.ok(Number.isInteger(v));
   for (const m of r.months) assert.ok(Number.isInteger(m.interest) && Number.isInteger(m.closing));
+});
+
+// ---------- Loan / EMI ----------
+const loanIn = (o = {}) => ({ amount: 1000000, ratePercent: 12, tenureMonths: 12, method: 'reducing', openingDate: '2026-01-15', ...o });
+const emiFloat = (P, ratePct, n) => { const r = ratePct / 1200; return (P * r * (1 + r) ** n) / ((1 + r) ** n - 1); };
+test('Loan reducing balance: 10,00,000 @12% 12 months = EMI 88,848.79', () => {
+  const r = calcLoan(loanIn(), cfg());
+  assert.deepEqual(r.errors, []);
+  assert.equal(tk(r.summary.emi), 88848.79);
+  assert.equal(r.months.length, 12);
+  assert.equal(r.summary.firstEmiDate, '2026-02-15');
+  assert.equal(r.summary.lastEmiDate, '2027-01-15');
+  assert.ok(Math.abs(tk(r.summary.totalInterest) - 66185.48) < 0.2);
+});
+test('Loan EMI matches the closed-form formula across amounts, rates and tenures', () => {
+  for (const [P, rate, n] of [[500000, 9.5, 36], [2500000, 8.75, 120], [5000000, 8.5, 240], [150000, 14, 18], [1000000, 10, 60]]) {
+    const r = calcLoan(loanIn({ amount: P, ratePercent: rate, tenureMonths: n }), cfg());
+    assert.ok(Math.abs(tk(r.summary.emi) - emiFloat(P, rate, n)) < 0.01, `${P} ${rate} ${n}`);
+  }
+  assert.equal(tk(calcLoan(loanIn({ ratePercent: 10, tenureMonths: 60 }), cfg()).summary.emi), 21247.04);
+});
+test('Loan schedule reconciles: principal sums to the loan, closes at exactly zero, balances chain', () => {
+  const r = calcLoan(loanIn({ amount: '1234567.89', ratePercent: '9.37', tenureMonths: 83 }), cfg());
+  assert.equal(r.months.reduce((s, m) => s + m.principal, 0), r.summary.principal);
+  assert.equal(r.months.at(-1).closing, 0);
+  for (let i = 1; i < r.months.length; i++) assert.equal(r.months[i].opening, r.months[i - 1].closing);
+  assert.equal(r.months.reduce((s, m) => s + m.interest, 0), r.summary.totalInterest);
+  assert.equal(r.summary.totalPayable, r.summary.principal + r.summary.totalInterest);
+  assert.equal(r.years.reduce((s, y) => s + y.principal, 0), r.summary.principal);
+  assert.equal(r.years.reduce((s, y) => s + y.interest, 0), r.summary.totalInterest);
+  assert.equal(r.years.at(-1).closing, 0);
+  assert.ok(Math.abs(r.summary.lastEmi - r.summary.emi) < 100); // final instalment only absorbs rounding
+});
+test('Loan zero interest splits the amount equally', () => {
+  const r = calcLoan(loanIn({ ratePercent: 0, amount: 120000, tenureMonths: 12 }), cfg());
+  assert.equal(tk(r.summary.emi), 10000);
+  assert.equal(r.summary.totalInterest, 0);
+});
+test('Loan flat rate: 1,00,000 @10% for 2 years', () => {
+  const r = calcLoan(loanIn({ amount: 100000, ratePercent: 10, tenureMonths: 24, method: 'flat' }), cfg());
+  assert.equal(tk(r.summary.totalInterest), 20000);
+  assert.equal(tk(r.summary.emi), 5000);
+  assert.equal(tk(r.summary.totalPayable), 120000);
+  assert.equal(r.months.reduce((s, m) => s + m.emi, 0), r.summary.totalPayable);
+  assert.equal(r.months.at(-1).closing, 0);
+  assert.ok(r.summary.equivalentRatePct > 17 && r.summary.equivalentRatePct < 19.5); // flat 10% is ~18% on a reducing balance
+  assert.equal(calcLoan(loanIn(), cfg()).summary.equivalentRatePct, null);
+});
+test('Loan upfront charges: processing fee % and other fees', () => {
+  const r = calcLoan(loanIn({ processingFeePercent: 1, otherFees: 2500 }), cfg());
+  assert.equal(tk(r.summary.processingFee), 10000);
+  assert.equal(tk(r.summary.upfront), 12500);
+  assert.equal(tk(r.summary.netDisbursed), 987500);
+  assert.equal(r.summary.totalCost, r.summary.totalInterest + r.summary.upfront);
+  assert.equal(calcLoan(loanIn(), cfg()).summary.upfront, 0);
+});
+test('Loan long tenure (30 years) stays exact and fast', () => {
+  const r = calcLoan(loanIn({ amount: 10000000, ratePercent: 9, tenureMonths: 360 }), cfg());
+  assert.deepEqual(r.errors, []);
+  assert.equal(r.months.at(-1).closing, 0);
+  assert.ok(Math.abs(tk(r.summary.emi) - emiFloat(10000000, 9, 360)) < 0.01);
+});
+test('Loan validation and limits', () => {
+  assert.ok(calcLoan(loanIn({ amount: 0 }), cfg()).errors.includes('amount_invalid'));
+  assert.ok(calcLoan(loanIn({ tenureMonths: 0 }), cfg()).errors.includes('tenure_invalid'));
+  assert.ok(calcLoan(loanIn({ tenureMonths: 601 }), cfg()).errors.includes('tenure_invalid'));
+  assert.ok(calcLoan(loanIn({ ratePercent: -1 }), cfg()).errors.includes('rate_invalid'));
+  assert.ok(calcLoan(loanIn({ ratePercent: '' }), cfg()).errors.includes('rate_invalid'));
+  assert.ok(calcLoan(loanIn({ openingDate: '2026-02-30' }), cfg()).errors.includes('date_invalid'));
+  assert.ok(calcLoan(loanIn({ processingFeePercent: -2 }), cfg()).errors.includes('fee_invalid'));
+  const c = cfg({ limits: { loan: { min: 50000, max: 5000000 } } });
+  assert.ok(calcLoan(loanIn({ amount: 49999 }), c).errors.includes('amount_min'));
+  assert.ok(calcLoan(loanIn({ amount: 5000001 }), c).errors.includes('amount_max'));
+});
+test('Loan schedule dates handle month ends and leap years', () => {
+  const r = calcLoan(loanIn({ openingDate: '2024-01-31', tenureMonths: 3 }), cfg());
+  assert.deepEqual(r.months.map((m) => m.date), ['2024-02-29', '2024-03-31', '2024-04-30']);
 });

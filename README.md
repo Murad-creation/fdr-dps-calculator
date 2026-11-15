@@ -1,10 +1,9 @@
-# Pubali Bank Deposit Calculator (DPS · FDR · TBSD)
+# Pubali Bank Deposit Calculator (PPS · FDR · TBSD)
 
 Mobile-first calculator (English / বাংলা) styled after the Pubali Bank mobile app. Plain ES modules, no build step.
 The same `www/` folder runs in a browser and is packaged as an Android APK with Capacitor.
 
-> **Estimates only.** Results depend on the rates and rules in Settings. Interest rates shipped in `www/js/config.js`
-> are **placeholders (8%)**, not Pubali Bank's published rates. Set the current bank rates before customer use.
+> **Estimates only.** Interest rates are **not preset**: the user types the annual rate in each calculator, and results appear once a rate is entered. Source tax, excise slabs and other rules are editable in Settings.
 
 ## Run
 
@@ -40,7 +39,8 @@ Android WebView; add Capacitor `Share` + `Filesystem` plugins if you need them i
 
 * **Profile** (tap the card on Home): name, designation, branch and photo, stored only on the phone; shown on Home and printed as "Prepared by" on statements.
 * **Themes** (Settings): Pubali Green, Navy Blue, Royal Purple, Dark.
-* The round logo in the header and splash is `www/img/logo.png`; replace the file to change it.
+* The header and splash use `www/img/logo-full.png` (drawn in white on the themed/green background); replace the file to change it.
+* Developer credit and version are at the bottom of Settings.
 
 ## Architecture
 
@@ -61,7 +61,7 @@ All money is **integer paisa**; products use BigInt `mulDiv` with the configured
 Common: `Gross = principal + gross interest`, `Take-home = Gross − Source Tax − Excise − Other charges`.
 Source tax = interest × 10% (return submitted) or 15% (not submitted), editable. Tax is never applied to principal.
 
-**DPS** – installment paid at the start of each monthly period (opening date = first installment).
+**PPS (Pubali Pension Scheme, internally `dps`)** – installment paid at the start of each monthly period (opening date = first installment).
 Period interest = (capitalised balance + installment) × rate/12. Interest is accrued monthly and capitalised every *k* months
 (setting: 1 monthly, 3 quarterly, 6, 12, or 0 = simple); leftover is capitalised at maturity. Tax is deducted once at maturity on total interest.
 Optional installment day: first period is pro-rated (days ÷ days in a standard month). Day count can be switched to actual days / 365-366.
@@ -80,13 +80,19 @@ gross interest = balance × rate/12, source tax is deducted from it, and the net
 pick a preset or type any number of years manually (fractions allowed, 2.5 years = 30 months). Final payable = closing balance − excise.
 Settings can switch TBSD to *payout* mode (net interest paid out monthly, no compounding), where take-home = principal − excise + interest already paid.
 
+**Loan & EMI** – a general loan calculator (no source tax / excise: those apply to deposit interest only).
+- *Reducing balance* (default): `EMI = P·r·(1+r)^n / ((1+r)^n − 1)`, `r = annual rate / 12`, computed with exact integer (BigInt) arithmetic. Each month interest = outstanding × r; the **last EMI absorbs rounding** so the loan closes at exactly ৳0.
+- *Flat rate*: interest = P × rate × years on the original amount, split equally; the app also shows the equivalent reducing-balance rate (display only).
+- Optional upfront charges (processing fee % of loan, other flat charges) are shown separately and reduce the net amount received; they are **not** added to the EMI.
+- First EMI falls one month after the start date. Interest rate is typed by the user; no bank rate is assumed. Insurance, late fees, grace periods, rate changes and prepayment are not modelled.
+
 **Excise duty** – one duty per calendar year touched by the account, from the **highest** balance in that year (slabs editable).
 Slab upper bounds are inclusive (৳3,00,000 → 0; ৳3,00,001 → 150 …). The maturity day is attributed to the previous day, so an account
 maturing on 1 Jan is not charged for the new year. Balance basis is configurable: principal, or principal + accrued interest (default).
 
 ## Assumptions to confirm with Pubali Bank (not invented — all configurable)
 
-1. **Actual interest rates** per product/tenure (placeholders only).
+1. **Interest rates** are entered by the user for every calculation (nothing is preset).
 2. **DPS interest convention** (monthly vs quarterly capitalisation, installment timing, treatment of late installments / penalties).
 3. **TBSD**: eligible tenures, whether monthly-deposit mode accrues on deposit date or month-end, whether net or gross interest compounds (net assumed), and how excise is recovered (assumed deducted from the maturity payout).
 4. **Excise duty**: balance definition (principal vs incl. interest), when charged (year-end vs closure), pro-rating for partial years (none assumed), and treatment for monthly-interest products.
