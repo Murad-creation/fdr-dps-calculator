@@ -4,7 +4,7 @@ import { PRODUCTS } from './products.js';
 import { t, getLang, setLang } from './i18n.js';
 import { fmtMoney, fmtDate, fmtInt, localizeDigits, esc } from './format.js';
 import { APP_VERSION } from './version.js';
-import { makePdf, saveFile, isNative } from './export.js';
+import { makePdf, saveFile, isNative, plug } from './export.js';
 
 const app = document.getElementById('app');
 const $ = (s, r = document) => r.querySelector(s);
@@ -409,8 +409,8 @@ function numInput(path, label, suffix = '', blank = false) {
 function selInput(path, label, options, num) {
   return `<label class="fld sm"><span class="lbl">${esc(label)}</span><select data-path="${path}" ${num ? 'data-num="1"' : ''}>${options.map(([v, l]) => `<option value="${v}" ${String(get(cfg, path)) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
 }
-const SET_ORDER = ['rates', 'tax', 'excise', 'methods', 'defaults', 'other', 'limits', 'theme', 'language', 'privacy', 'about'];
-const SET_TITLE = { rates: 'sRates', tax: 'sTax', excise: 'sExcise', methods: 'sMethods', defaults: 'sDefaults', other: 'sOther', limits: 'sLimits', theme: 'sTheme', language: 'sLanguage', privacy: 'sPrivacy', about: 'sAbout' };
+const SET_ORDER = ['rates', 'tax', 'excise', 'methods', 'defaults', 'other', 'limits', 'theme', 'language', 'exit', 'privacy', 'about'];
+const SET_TITLE = { rates: 'sRates', tax: 'sTax', excise: 'sExcise', methods: 'sMethods', defaults: 'sDefaults', other: 'sOther', limits: 'sLimits', theme: 'sTheme', language: 'sLanguage', exit: 'sExit', privacy: 'sPrivacy', about: 'sAbout' };
 function settingsSection(key) {
   const slabs = cfg.excise.slabs.map((s, i) => `<div class="slab"><input data-slab="${i}" data-f="upTo" inputmode="numeric" placeholder="${t('sNoLimit')}" value="${s.upTo ?? ''}"><input data-slab="${i}" data-f="duty" inputmode="numeric" value="${s.duty}"><button type="button" class="x" data-del="${i}" aria-label="remove">×</button></div>`).join('');
   const rate = (path, label) => numInput(path, label, '%', true);
@@ -437,6 +437,7 @@ function settingsSection(key) {
     case 'limits': return `<section class="card">${['dps', 'fdr', 'tbsd', 'loan'].map((k) => `<h4>${t(k)}</h4><div class="g2">${numInput(`limits.${k}.min`, t('sMin'))}${numInput(`limits.${k}.max`, t('sMax'))}</div>`).join('')}</section>`;
     case 'theme': return `<section class="card"><div class="themes">${THEMES.map((k) => `<button type="button" class="swatch ${theme === k ? 'on' : ''}" data-theme="${k}"><i class="sw-${k}"></i><span>${t(`th_${k}`)}</span></button>`).join('')}</div></section>`;
     case 'language': return `<section class="card"><div class="seg">${[['en', 'langEn'], ['bn', 'langBn']].map(([c, k]) => `<button type="button" class="${L() === c ? 'on' : ''}" data-lang="${c}">${t(k)}</button>`).join('')}</div></section>`;
+    case 'exit': return `<section class="card"><p class="note">${t('sExitNote')}</p><div class="seg">${[[1, 'sOn'], [0, 'sOff']].map(([v, k]) => `<button type="button" class="${(cfg.confirmExit !== false) === !!v ? 'on' : ''}" data-exit="${v}">${t(k)}</button>`).join('')}</div></section>`;
     case 'privacy': return `<section class="card legal"><h3>${t('discHead')}</h3>${[1, 2, 3, 4, 5].map((n) => `<p>${t(`disc${n}`)}</p>`).join('')}
       <h3>${t('privHead')}</h3>${[1, 2, 3, 4].map((n) => `<p>${t(`priv${n}`)}</p>`).join('')}</section>`;
     default: return `<section class="card about"><ul class="kv"><li><span>${t('version')}</span><b>${APP_VERSION}</b></li>
@@ -483,6 +484,7 @@ function bindSettings() {
   function onSettingsClick(e) {
     const el = e.target.closest('button');
     if (!el) return;
+    if (el.dataset.exit !== undefined) { cfg.confirmExit = el.dataset.exit === '1'; commit(); render(); return; }
     if (el.dataset.lang) { setLang(el.dataset.lang); render(); return; }
     if (el.dataset.theme) { theme = el.dataset.theme; try { localStorage.setItem('pbdc.theme', theme); } catch (err) { /* ignore */ } applyTheme(); render(); return; }
     if (el.id === 'addSlab') { cfg.excise.slabs.push({ upTo: null, duty: 0 }); commit(); render(); }
@@ -526,6 +528,28 @@ function showSplash() {
   document.body.appendChild(d);
   setTimeout(() => d.classList.add('out'), 1400);
   setTimeout(() => d.remove(), 1900);
+}
+/* Android back button: go back inside the app; on Home ask before exiting (Settings > Ask before exit). */
+function askExit() {
+  if (document.getElementById('exitdlg')) return;
+  const d = document.createElement('div');
+  d.id = 'exitdlg';
+  d.innerHTML = `<div class="box" role="dialog"><h3>${t('exitTitle')}</h3><p>${t('exitMsg')}</p><div class="acts"><button type="button" class="btn ghost" data-x="no">${t('exitNo')}</button><button type="button" class="btn" data-x="yes">${t('exitYes')}</button></div></div>`;
+  d.addEventListener('click', (e) => {
+    const x = e.target.dataset && e.target.dataset.x;
+    if (x === 'yes') plug('App')?.exitApp(); else if (x === 'no' || e.target === d) d.remove();
+  });
+  document.body.appendChild(d);
+}
+if (isNative()) {
+  const A = plug('App');
+  A?.addListener('backButton', () => {
+    const dlg = document.getElementById('exitdlg');
+    if (dlg) { dlg.remove(); return; }
+    const onHome = !location.hash || location.hash === '#' || location.hash === '#/';
+    if (!onHome) { if (history.length > 1) history.back(); else location.hash = '#/'; return; }
+    if (cfg.confirmExit !== false) askExit(); else A.exitApp();
+  });
 }
 setLang(L());
 applyTheme();

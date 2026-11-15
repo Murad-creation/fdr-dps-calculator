@@ -153,7 +153,7 @@ export async function makePdf(html, footerFor) {
 /* ---------------- saving / sharing ---------------- */
 const cap = () => window.Capacitor;
 export const isNative = () => !!(cap() && typeof cap().isNativePlatform === 'function' && cap().isNativePlatform());
-const plug = (name) => {
+export const plug = (name) => {
   const C = cap();
   try { return (C.Plugins && C.Plugins[name]) || (C.registerPlugin ? C.registerPlugin(name) : null); } catch (e) { return null; }
 };

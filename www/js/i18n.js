@@ -99,6 +99,8 @@ const en = {
   unofficialShort: 'Unofficial calculator. Not affiliated with Pubali Bank PLC.', developerName: 'Amzad H. Murad',
   savePdf: 'Save PDF', saveCsv: 'Save CSV', printBtn: 'Print', preparingPdf: 'Preparing…', exportFailed: 'Could not create the file. Please try again.',
   pdfFooter: 'Unofficial estimate - not issued by Pubali Bank PLC', pageOf: 'Page {a} of {b}',
+  sExit: 'Ask before exit', sExitNote: 'When on, pressing the back button on the Home screen asks for confirmation before closing the app (Android).', sOn: 'On', sOff: 'Off',
+  exitTitle: 'Exit app?', exitMsg: 'Do you want to close the app?', exitYes: 'Exit', exitNo: 'Stay',
 };
 
 const bn = {
@@ -196,6 +198,8 @@ const bn = {
   unofficialShort: 'অনানুষ্ঠানিক ক্যালকুলেটর। পূবালী ব্যাংক পিএলসি-র সাথে সম্পৃক্ত নয়।', developerName: 'Amzad H. Murad',
   savePdf: 'পিডিএফ সেভ', saveCsv: 'সিএসভি সেভ', printBtn: 'প্রিন্ট', preparingPdf: 'তৈরি হচ্ছে…', exportFailed: 'ফাইল তৈরি করা যায়নি। আবার চেষ্টা করুন।',
   pdfFooter: 'আনুমানিক হিসাব - পূবালী ব্যাংক পিএলসি কর্তৃক প্রদত্ত নয়', pageOf: 'পৃষ্ঠা {a} / {b}',
+  sExit: 'বের হওয়ার আগে জিজ্ঞাসা', sExitNote: 'চালু থাকলে হোম স্ক্রিনে ব্যাক বাটন চাপলে অ্যাপ বন্ধ করার আগে নিশ্চিত করতে বলবে (অ্যান্ড্রয়েড)।', sOn: 'চালু', sOff: 'বন্ধ',
+  exitTitle: 'অ্যাপ থেকে বের হবেন?', exitMsg: 'আপনি কি অ্যাপটি বন্ধ করতে চান?', exitYes: 'বের হই', exitNo: 'থাকি',
 };
 
 let lang = 'en';
