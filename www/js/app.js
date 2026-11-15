@@ -4,6 +4,7 @@ import { PRODUCTS } from './products.js';
 import { t, getLang, setLang } from './i18n.js';
 import { fmtMoney, fmtDate, fmtInt, localizeDigits, esc } from './format.js';
 import { APP_VERSION } from './version.js';
+import { makePdf, saveFile, isNative } from './export.js';
 
 const app = document.getElementById('app');
 const $ = (s, r = document) => r.querySelector(s);
@@ -34,7 +35,14 @@ const ensure = (p) => {
   if (!vals[p]) vals[p] = {};
   const d = PRODUCTS[p].defaults(cfg);
   for (const k of Object.keys(d)) if (vals[p][k] === undefined) vals[p][k] = d[k]; // mutate in place so bound references stay valid
-  return vals[p];
+  const v = vals[p];
+  if (v.rateEdited === undefined) v.rateEdited = String(v.ratePercent ?? '').trim() !== ''; // rate typed in an older version
+  if (!v.rateEdited) { // not typed by the user: follow the default rate from Settings
+    const dr = cfg.defaultRates || {};
+    const x = p === 'dps' ? dr.dps?.[v.tenureYears] : p === 'fdr' ? dr.fdr?.[v.tenureMonths] : dr[p];
+    v.ratePercent = x === undefined || x === null ? '' : String(x);
+  }
+  return v;
 };
 const compute = (p) => calculate(p, PRODUCTS[p].engineInput(ensure(p)), cfg);
 
@@ -258,7 +266,7 @@ function bindCalc(p) {
   fields.addEventListener('input', (e) => {
     const k = e.target.dataset.k;
     if (!k || e.target.tagName === 'SELECT') return;
-    v[k] = e.target.value; store(VKEY, vals);
+    v[k] = e.target.value; if (k === 'ratePercent') v.rateEdited = true; store(VKEY, vals);
     const now = sigOf();
     if (now !== sig) { // the set of visible fields changed (e.g. renewal options): redraw but keep focus and caret
       sig = now;
@@ -315,7 +323,7 @@ function viewDetails(p, tab) {
   else if (tab === 'tax' && p !== 'loan') body = taxTab(p, r);
   else body = summaryTab(p, r);
   return `${head}<main class="sheet pad">${body}
-    <div class="actions"><button class="btn" id="print" type="button">${t('print')}</button><button class="btn ghost" id="csv" type="button">${t('csv')}</button></div>${p === 'loan' ? loanEstNote() : estNote()}</main>${nav('details')}`;
+    <div class="actions"><button class="btn" id="pdf" type="button">${t('savePdf')}</button><button class="btn ghost" id="csv" type="button">${t('saveCsv')}</button>${isNative() ? '' : `<button class="btn ghost wide" id="print" type="button">${t('printBtn')}</button>`}</div>${p === 'loan' ? loanEstNote() : estNote()}</main>${nav('details')}`;
 }
 
 /* ---------------- Statement (print) + CSV ---------------- */
@@ -342,7 +350,7 @@ function statementHtml(p, r) {
   ${loanSummaryTab(r)}
   <h3>${t(P.monthlyTab)}</h3>${table(P.monthlyCols(F, r), r.months)}
   <h3>${t('tabYearly')}</h3>${table(loanYearCols(), r.years)}
-  <p class="est">${t('loanEstimate')}</p>`;
+  <p class="est">${t('loanEstimate')}</p><p class="est">${t('unofficialShort')}</p>`;
   }
   const eTotal = r.exciseRows.reduce((a, e) => a + e.duty, 0);
   return `<h1>পূবালী ব্যাংক পিএলসি / PUBALI BANK PLC</h1><h2>${t('statement')} — ${t(P.title)} (${t(P.full)})</h2>
@@ -353,7 +361,21 @@ function statementHtml(p, r) {
   <h3>${t(P.monthlyTab)}</h3>${table(P.monthlyCols(F, r), r[P.tableKey])}
   <h3>${t('tabYearly')}</h3>${table(yearCols(), r.years)}
   <h3>${t('exciseDetail')}</h3>${table(exciseCols(), r.exciseRows, `<tr><td colspan="2">${t('exciseDuty')}</td><td class="num"><b>${F.m(eTotal)}</b></td></tr>`)}
-  <p class="est">${t('estimateNote')}</p>`;
+  <p class="est">${t('estimateNote')}</p><p class="est">${t('unofficialShort')}</p>`;
+}
+async function guarded(btn, fn) {
+  const label = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = t('preparingPdf'); }
+  try { await fn(); } catch (err) { if (!(err && /abort|cancel/i.test(String(err.message || err)))) alert(`${t('exportFailed')}\n${err && err.message ? err.message : ''}`); }
+  if (btn) { btn.disabled = false; btn.textContent = label; }
+}
+async function doPdf(p, btn) {
+  const r = compute(p);
+  if (r.errors.length) return;
+  await guarded(btn, async () => {
+    const bytes = await makePdf(statementHtml(p, r), (a, b) => `${t('pdfFooter')}   ·   ${t('pageOf', { a: localizeDigits(a, L()), b: localizeDigits(b, L()) })}`);
+    await saveFile(`pubali-${p === 'dps' ? 'pps' : p}-statement.pdf`, 'application/pdf', bytes);
+  });
 }
 function doPrint(p) {
   const r = compute(p);
@@ -361,7 +383,7 @@ function doPrint(p) {
   $('#print-root').innerHTML = statementHtml(p, r);
   window.print();
 }
-function doCsv(p) {
+async function doCsv(p, btn) {
   const r = compute(p);
   if (r.errors.length) return;
   const q = (x) => `"${String(x).replace(/"/g, '""')}"`;
@@ -370,51 +392,66 @@ function doCsv(p) {
   if (p === 'loan') {
     const lrows = [[t('loanAmount'), F.m(s.principal)], [t('monthlyEmi'), F.m(s.emi)], [t('totalInterest'), F.m(s.totalInterest)], [t('totalPayable'), F.m(s.totalPayable)], [t('upfrontCharges'), F.m(s.upfront)], [t('netReceived'), F.m(s.netDisbursed)]];
     const ltext = ['\uFEFF' + q(t('statement') + ' - ' + t(P.title)), '', ...lrows.map((x) => x.map(q).join(',')), '', plain(P.monthlyCols(F, r), r.months), '', plain(loanYearCols(), r.years), '', q(t('loanEstimate'))].join('\n');
-    const la = document.createElement('a');
-    la.href = URL.createObjectURL(new Blob([ltext], { type: 'text/csv;charset=utf-8' }));
-    la.download = 'pubali-loan-emi-statement.csv';
-    document.body.appendChild(la); la.click(); la.remove();
+    await guarded(btn, () => saveFile('pubali-loan-emi-statement.csv', 'text/csv;charset=utf-8', ltext));
     return;
   }
   const sumRows = [[t('grossAmount'), F.m(s.grossAmount)], [t('sourceTax'), F.m(s.sourceTax)], [t('exciseDuty'), F.m(s.excise)], [t('otherCharges'), F.m(s.otherCharges)], [t('totalDeduction'), F.m(s.totalDeductions)], [t('takeHome'), F.m(s.takeHome)]];
   const text = ['﻿' + q(t('statement') + ' - ' + t(P.title)), '', ...sumRows.map((x) => x.map(q).join(',')), '', plain(P.monthlyCols(F, r), r[P.tableKey]), '', plain(yearCols(), r.years), '', plain(exciseCols(), r.exciseRows), '', q(t('estimateNote'))].join('\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
-  a.download = `pubali-${p === 'dps' ? 'pps' : p}-statement.csv`;
-  document.body.appendChild(a); a.click(); a.remove();
+  await guarded(btn, () => saveFile(`pubali-${p === 'dps' ? 'pps' : p}-statement.csv`, 'text/csv;charset=utf-8', text));
 }
 
 /* ---------------- Settings ---------------- */
 const get = (obj, path) => path.split('.').reduce((o, k) => (o == null ? o : o[k]), obj);
 function setPath(obj, path, val) { const ks = path.split('.'); const last_ = ks.pop(); ks.reduce((o, k) => o[k], obj)[last_] = val; }
-function numInput(path, label, suffix = '') {
-  return `<label class="fld sm"><span class="lbl">${esc(label)}</span><div class="inp"><input data-path="${path}" data-num="1" inputmode="decimal" value="${esc(get(cfg, path))}">${suffix ? `<em>${suffix}</em>` : ''}</div></label>`;
+function numInput(path, label, suffix = '', blank = false) {
+  return `<label class="fld sm"><span class="lbl">${esc(label)}</span><div class="inp"><input data-path="${path}" data-num="1" ${blank ? 'data-blank="1" placeholder="—"' : ''} inputmode="decimal" value="${esc(get(cfg, path) ?? '')}">${suffix ? `<em>${suffix}</em>` : ''}</div></label>`;
 }
 function selInput(path, label, options, num) {
   return `<label class="fld sm"><span class="lbl">${esc(label)}</span><select data-path="${path}" ${num ? 'data-num="1"' : ''}>${options.map(([v, l]) => `<option value="${v}" ${String(get(cfg, path)) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
 }
-function viewSettings() {
+const SET_ORDER = ['rates', 'tax', 'excise', 'methods', 'defaults', 'other', 'limits', 'theme', 'language', 'privacy', 'about'];
+const SET_TITLE = { rates: 'sRates', tax: 'sTax', excise: 'sExcise', methods: 'sMethods', defaults: 'sDefaults', other: 'sOther', limits: 'sLimits', theme: 'sTheme', language: 'sLanguage', privacy: 'sPrivacy', about: 'sAbout' };
+function settingsSection(key) {
   const slabs = cfg.excise.slabs.map((s, i) => `<div class="slab"><input data-slab="${i}" data-f="upTo" inputmode="numeric" placeholder="${t('sNoLimit')}" value="${s.upTo ?? ''}"><input data-slab="${i}" data-f="duty" inputmode="numeric" value="${s.duty}"><button type="button" class="x" data-del="${i}" aria-label="remove">×</button></div>`).join('');
+  const rate = (path, label) => numInput(path, label, '%', true);
+  const yrs = (n) => `${localizeDigits(n, L())} ${t('years')}`;
+  switch (key) {
+    case 'rates': return `<section class="card"><p class="note">${t('sRatesNote')}</p>
+      <h4>${t('dps')} — ${t('sPpsRates')}</h4><div class="g3">${[3, 5, 7].map((y) => rate(`defaultRates.dps.${y}`, yrs(y))).join('')}</div>
+      <h4>${t('fdr')} — ${t('sFdrRates')}</h4><div class="g2">${[1, 3, 6, 12].map((m) => rate(`defaultRates.fdr.${m}`, m % 12 === 0 ? yrs(m / 12) : `${localizeDigits(m, L())} ${t(m === 1 ? 'month' : 'months')}`)).join('')}</div>
+      <h4>${t('tbsd')}</h4>${rate('defaultRates.tbsd', t('rate'))}
+      <h4>${t('loan')}</h4>${rate('defaultRates.loan', t('rate'))}</section>`;
+    case 'tax': return `<section class="card"><div class="g2">${numInput('tax.submitted', t('submitted'), '%')}${numInput('tax.notSubmitted', t('notSubmitted'), '%')}</div></section>`;
+    case 'excise': return `<section class="card"><div class="slabhead"><span>${t('sUpTo')}</span><span>${t('sDuty')}</span></div><div id="slabs">${slabs}</div>
+      <button type="button" class="btn ghost" id="addSlab">${t('sAddSlab')}</button></section>`;
+    case 'methods': return `<section class="card">
+      ${selInput('tbsd.interestMode', t('sTbsdMode'), [['compound', t('tm_compound')], ['payout', t('tm_payout')]])}
+      ${selInput('excise.basis', t('sExBasis'), [['principal', t('eb_principal')], ['principal_plus_interest', t('eb_principal_plus_interest')]])}</section>`;
+    case 'defaults': return `<section class="card">
+      ${selInput('defaults.dpsYears', `${t('dps')} (${t('years')})`, [[3, '3'], [5, '5'], [7, '7']].map(([v, l]) => [v, localizeDigits(l, L())]), true)}
+      ${selInput('defaults.fdrMonths', `${t('fdr')} (${t('months')})`, [1, 3, 6, 12].map((m) => [m, localizeDigits(m, L())]), true)}
+      ${numInput('tbsd.minMonths', t('sTbsdMin'))}
+      <label class="fld sm"><span class="lbl">${t('sTbsdTenures')}</span><div class="inp"><input id="tbsdTen" value="${cfg.tbsd.tenures.join(', ')}"></div></label>
+      ${selInput('defaults.tbsdMonths', `${t('tbsd')} (${t('months')})`, cfg.tbsd.tenures.map((m) => [m, localizeDigits(m, L())]), true)}</section>`;
+    case 'other': return `<section class="card"><div class="g3">${['dps', 'fdr', 'tbsd'].map((k) => numInput(`otherCharges.${k}`, t(k))).join('')}</div></section>`;
+    case 'limits': return `<section class="card">${['dps', 'fdr', 'tbsd', 'loan'].map((k) => `<h4>${t(k)}</h4><div class="g2">${numInput(`limits.${k}.min`, t('sMin'))}${numInput(`limits.${k}.max`, t('sMax'))}</div>`).join('')}</section>`;
+    case 'theme': return `<section class="card"><div class="themes">${THEMES.map((k) => `<button type="button" class="swatch ${theme === k ? 'on' : ''}" data-theme="${k}"><i class="sw-${k}"></i><span>${t(`th_${k}`)}</span></button>`).join('')}</div></section>`;
+    case 'language': return `<section class="card"><div class="seg">${[['en', 'langEn'], ['bn', 'langBn']].map(([c, k]) => `<button type="button" class="${L() === c ? 'on' : ''}" data-lang="${c}">${t(k)}</button>`).join('')}</div></section>`;
+    case 'privacy': return `<section class="card legal"><h3>${t('discHead')}</h3>${[1, 2, 3, 4, 5].map((n) => `<p>${t(`disc${n}`)}</p>`).join('')}
+      <h3>${t('privHead')}</h3>${[1, 2, 3, 4].map((n) => `<p>${t(`priv${n}`)}</p>`).join('')}</section>`;
+    default: return `<section class="card about"><ul class="kv"><li><span>${t('version')}</span><b>${APP_VERSION}</b></li>
+      <li><span>${t('sDeveloper')}</span><b>${t('developerName')}</b></li>
+      <li><span>${t('sDevMail')}</span><b><a class="mail" href="mailto:muradz.official@gmail.com">muradz.official@gmail.com</a></b></li></ul>
+      <p class="note">${t('unofficialShort')}</p></section>`;
+  }
+}
+function viewSettings(sec) {
+  if (SET_TITLE[sec]) return `${topBar(t(SET_TITLE[sec]), '#/settings')}<main class="sheet pad">${settingsSection(sec)}<p class="note center" id="saved"></p></main>${nav('settings')}`;
   return `${topBar(t('settings'))}<main class="sheet pad">
-  <section class="card"><h3>${t('sTheme')}</h3><div class="themes">${THEMES.map((k) => `<button type="button" class="swatch ${theme === k ? 'on' : ''}" data-theme="${k}"><i class="sw-${k}"></i><span>${t(`th_${k}`)}</span></button>`).join('')}</div></section>
-  <section class="card"><h3>${t('sLanguage')}</h3><div class="seg">${[['en', 'langEn'], ['bn', 'langBn']].map(([c, k]) => `<button type="button" class="${L() === c ? 'on' : ''}" data-lang="${c}">${t(k)}</button>`).join('')}</div></section>
-  <section class="card"><h3>${t('sTax')}</h3><div class="g2">${numInput('tax.submitted', t('submitted'), '%')}${numInput('tax.notSubmitted', t('notSubmitted'), '%')}</div></section>
-  <section class="card"><h3>${t('sExcise')}</h3><div class="slabhead"><span>${t('sUpTo')}</span><span>${t('sDuty')}</span></div><div id="slabs">${slabs}</div>
-    <button type="button" class="btn ghost" id="addSlab">${t('sAddSlab')}</button></section>
-  <section class="card"><h3>${t('sMethods')}</h3>
-    ${selInput('tbsd.interestMode', t('sTbsdMode'), [['compound', t('tm_compound')], ['payout', t('tm_payout')]])}
-    ${selInput('excise.basis', t('sExBasis'), [['principal', t('eb_principal')], ['principal_plus_interest', t('eb_principal_plus_interest')]])}</section>
-  <section class="card"><h3>${t('sDefaults')}</h3>
-    ${selInput('defaults.dpsYears', `${t('dps')} (${t('years')})`, [[3, '3'], [5, '5'], [7, '7']].map(([v, l]) => [v, localizeDigits(l, L())]), true)}
-    ${selInput('defaults.fdrMonths', `${t('fdr')} (${t('months')})`, [1, 3, 6, 12].map((m) => [m, localizeDigits(m, L())]), true)}
-    ${numInput('tbsd.minMonths', t('sTbsdMin'))}
-    <label class="fld sm"><span class="lbl">${t('sTbsdTenures')}</span><div class="inp"><input id="tbsdTen" value="${cfg.tbsd.tenures.join(', ')}"></div></label>
-    ${selInput('defaults.tbsdMonths', `${t('tbsd')} (${t('months')})`, cfg.tbsd.tenures.map((m) => [m, localizeDigits(m, L())]), true)}</section>
-  <section class="card"><h3>${t('sOther')}</h3><div class="g3">${['dps', 'fdr', 'tbsd'].map((k) => numInput(`otherCharges.${k}`, t(k))).join('')}</div></section>
-  <section class="card"><h3>${t('sLimits')}</h3>${['dps', 'fdr', 'tbsd', 'loan'].map((k) => `<h4>${t(k)}</h4><div class="g2">${numInput(`limits.${k}.min`, t('sMin'))}${numInput(`limits.${k}.max`, t('sMax'))}</div>`).join('')}</section>
-  <button type="button" class="btn ghost danger" id="reset">${t('sReset')}</button><p class="note center" id="saved"></p>
-  <section class="card about"><h3>${t('sAbout')}</h3><ul class="kv"><li><span>${t('version')}</span><b>${APP_VERSION}</b></li>
-    <li><span>${t('sDeveloper')}</span><b><a class="mail" href="mailto:muradz.official@gmail.com">muradz.official@gmail.com</a></b></li></ul></section>
+  <p class="note">${t('sSettingsHint')}</p>
+  <section class="card menu">${SET_ORDER.map((k) => `<a class="mrow" href="#/settings/${k}"><span>${t(SET_TITLE[k])}</span><i>›</i></a>`).join('')}</section>
+  <button type="button" class="btn ghost danger" id="reset">${t('sReset')}</button>
+  <p class="note center">${t('version')} ${APP_VERSION}</p>
 </main>${nav('settings')}`;
 }
 function bindSettings() {
@@ -425,8 +462,13 @@ function bindSettings() {
     const el = e.target;
     if (el.dataset.path) {
       let val = el.value.trim();
-      if (el.dataset.num) { const n = Number(val); if (val === '' || Number.isNaN(n)) return; val = n; }
+      if (el.dataset.num) {
+        const n = Number(val);
+        if (val === '' && el.dataset.blank) val = '';
+        else { if (val === '' || Number.isNaN(n)) return; val = n; }
+      }
       setPath(cfg, el.dataset.path, val); commit();
+      if (el.dataset.path.startsWith('defaultRates.')) { for (const k of Object.keys(vals)) vals[k].rateEdited = false; store(VKEY, vals); } // new defaults apply again
     } else if (el.dataset.slab !== undefined) {
       const i = Number(el.dataset.slab), f = el.dataset.f, raw = el.value.trim();
       if (f === 'upTo') cfg.excise.slabs[i].upTo = raw === '' ? null : Number(raw);
@@ -452,13 +494,14 @@ function bindSettings() {
 let settingsCleanup = null;
 
 /* ---------------- Router ---------------- */
+let renderedHash = null;
 function render() {
   settingsCleanup?.(); settingsCleanup = null;
   const [page = '', a, b] = location.hash.replace(/^#\/?/, '').split('/');
   let html;
   if (PRODUCTS[page]) html = viewCalc(page);
   else if (page === 'details') html = viewDetails(PRODUCTS[a] ? a : last, b || 'summary');
-  else if (page === 'settings') html = viewSettings();
+  else if (page === 'settings') html = viewSettings(a);
   else if (page === 'profile') html = viewProfile();
   else html = viewHome();
   const isHome = !PRODUCTS[page] && !['details', 'settings', 'profile'].includes(page);
@@ -469,10 +512,12 @@ function render() {
   else if (page === 'details') {
     const p = PRODUCTS[a] ? a : last;
     $('#print')?.addEventListener('click', () => doPrint(p));
-    $('#csv')?.addEventListener('click', () => doCsv(p));
+    $('#pdf')?.addEventListener('click', (e) => doPdf(p, e.currentTarget));
+    $('#csv')?.addEventListener('click', (e) => doCsv(p, e.currentTarget));
   } else if (page === 'settings') bindSettings();
   else if (page === 'profile') bindProfile();
-  if (!(page === 'settings')) window.scrollTo(0, 0);
+  if (location.hash !== renderedHash) window.scrollTo(0, 0); // keep the scroll position when only a setting changed
+  renderedHash = location.hash;
 }
 function showSplash() {
   const d = document.createElement('div');

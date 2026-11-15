@@ -39,6 +39,8 @@ export const DEFAULT_CONFIG = {
   // interestMode: 'compound' = net interest (after source tax) is credited monthly and compounds; 'payout' = paid out monthly
   tbsd: { dayCount: 'monthly', interestMode: 'compound', minMonths: 6, tenures: [6, 12, 24, 36, 48, 60] }, // months
   defaults: { dpsYears: 5, fdrMonths: 12, tbsdMonths: 12 },
+  // Default interest rates (%), pre-filled in each calculator so they need not be typed every time. '' = no default.
+  defaultRates: { dps: { 3: '', 5: '', 7: '' }, fdr: { 1: '', 3: '', 6: '', 12: '' }, tbsd: '', loan: '' },
 };
 
 const KEY = 'pbdc.config.v1';

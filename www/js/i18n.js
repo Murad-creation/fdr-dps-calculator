@@ -82,6 +82,23 @@ const en = {
   loanFlatNote: 'Flat rate: interest is charged on the original loan amount for the whole tenure and spread equally across all EMIs.',
   loanEstimate: 'Estimate only. Actual EMI, fees and charges are set by the bank at sanction; confirm with your branch.',
   err_fee_invalid: 'Enter a valid fee (0 or more; processing fee up to 100%).',
+  // v7 settings, legal, export
+  sRates: 'Default Interest Rates', sRatesNote: 'Set the rates once; they are pre-filled in every calculator. Leave blank for no default. You can still change the rate inside a calculator.',
+  sPrivacy: 'Privacy & Disclaimer', sPpsRates: 'PPS (by tenure)', sFdrRates: 'FDR (by term)', sSettingsHint: 'Tap an item to open and change it.',
+  discHead: 'Disclaimer',
+  disc1: 'This is an independent, unofficial calculator. It is not an official app of Pubali Bank PLC and is not developed, endorsed or operated by the bank.',
+  disc2: "The app has no connection with the bank's systems. It cannot access any account and does not perform any banking transaction, deposit, withdrawal or loan application.",
+  disc3: 'All results are estimates for general guidance only. Interest rates are entered by you; the app contains no official bank rates. Actual amounts, rates, source tax, excise duty, charges and rounding are decided by the bank and the government rules in force at the time. Please confirm with your Pubali Bank branch before making any decision.',
+  disc4: 'The developer accepts no liability for any loss or decision based on these results.',
+  disc5: 'The name and logo of Pubali Bank PLC belong to their owner and are shown only to identify the bank referred to in the calculations.',
+  privHead: 'Privacy',
+  priv1: 'This app works offline on your device. It does not collect, send or share any personal or financial data, and it has no sign-in, advertising or tracking.',
+  priv2: 'Your calculator inputs, settings, optional profile (name, designation, branch, photo), theme and language are stored only on your device. Resetting, clearing the app data or uninstalling the app removes them.',
+  priv3: 'Your profile appears only on statements that you create yourself. PDF and CSV files are created on your device and are shared only if you choose to share them.',
+  priv4: 'Questions? Contact the developer using the email shown in About this app.',
+  unofficialShort: 'Unofficial calculator. Not affiliated with Pubali Bank PLC.', developerName: 'Amzad H. Murad',
+  savePdf: 'Save PDF', saveCsv: 'Save CSV', printBtn: 'Print', preparingPdf: 'Preparing…', exportFailed: 'Could not create the file. Please try again.',
+  pdfFooter: 'Unofficial estimate - not issued by Pubali Bank PLC', pageOf: 'Page {a} of {b}',
 };
 
 const bn = {
@@ -162,6 +179,23 @@ const bn = {
   loanFlatNote: 'ফ্ল্যাট রেট: পুরো মেয়াদের জন্য মূল ঋণের উপর সুদ ধরে সব কিস্তিতে সমানভাবে ভাগ করা হয়।',
   loanEstimate: 'এটি শুধু প্রাক্কলন। প্রকৃত ইএমআই, ফি ও চার্জ ঋণ অনুমোদনের সময় ব্যাংক নির্ধারণ করে; শাখায় নিশ্চিত হয়ে নিন।',
   err_fee_invalid: 'সঠিক ফি দিন (০ বা তার বেশি; প্রসেসিং ফি সর্বোচ্চ ১০০%)।',
+  // v7 settings, legal, export
+  sRates: 'ডিফল্ট সুদের হার', sRatesNote: 'একবার হার সেট করলে প্রতিটি ক্যালকুলেটরে তা আগে থেকেই বসানো থাকবে। না চাইলে ফাঁকা রাখুন। ক্যালকুলেটরের ভেতরেও হার বদলানো যাবে।',
+  sPrivacy: 'প্রাইভেসি ও ডিসক্লেইমার', sPpsRates: 'পিপিএস (মেয়াদ অনুযায়ী)', sFdrRates: 'এফডিআর (মেয়াদ অনুযায়ী)', sSettingsHint: 'যেটি বদলাতে চান তাতে চাপ দিয়ে খুলুন।',
+  discHead: 'ডিসক্লেইমার',
+  disc1: 'এটি একটি স্বাধীন, অনানুষ্ঠানিক ক্যালকুলেটর। এটি পূবালী ব্যাংক পিএলসি-র অফিশিয়াল অ্যাপ নয় এবং ব্যাংক এটি তৈরি, অনুমোদন বা পরিচালনা করে না।',
+  disc2: 'অ্যাপটির সাথে ব্যাংকের কোনো সিস্টেমের সংযোগ নেই। এটি কোনো হিসাবে প্রবেশ করতে পারে না এবং কোনো ব্যাংকিং লেনদেন, জমা, উত্তোলন বা ঋণের আবেদন করে না।',
+  disc3: 'সব ফলাফল শুধু সাধারণ ধারণার জন্য আনুমানিক হিসাব। সুদের হার আপনি নিজে লেখেন; অ্যাপে ব্যাংকের কোনো অফিশিয়াল হার নেই। প্রকৃত অঙ্ক, হার, উৎস কর, আবগারি শুল্ক, চার্জ ও রাউন্ডিং ব্যাংক এবং তখনকার সরকারি বিধি অনুযায়ী নির্ধারিত হয়। কোনো সিদ্ধান্ত নেওয়ার আগে আপনার পূবালী ব্যাংক শাখায় নিশ্চিত হয়ে নিন।',
+  disc4: 'এই ফলাফলের ভিত্তিতে কোনো ক্ষতি বা সিদ্ধান্তের দায় ডেভেলপার বহন করে না।',
+  disc5: 'পূবালী ব্যাংক পিএলসি-র নাম ও লোগো তার মালিকের; হিসাবে উল্লিখিত ব্যাংক চেনাতেই এগুলো দেখানো হয়েছে।',
+  privHead: 'প্রাইভেসি',
+  priv1: 'অ্যাপটি আপনার ফোনেই অফলাইনে চলে। এটি কোনো ব্যক্তিগত বা আর্থিক তথ্য সংগ্রহ, প্রেরণ বা শেয়ার করে না; এতে সাইন-ইন, বিজ্ঞাপন বা ট্র্যাকিং নেই।',
+  priv2: 'আপনার ইনপুট, সেটিংস, ঐচ্ছিক প্রোফাইল (নাম, পদবি, শাখা, ছবি), থিম ও ভাষা শুধু আপনার ফোনেই থাকে। রিসেট, অ্যাপের ডেটা মুছে ফেলা বা আনইনস্টল করলে এগুলো মুছে যায়।',
+  priv3: 'আপনার প্রোফাইল শুধু আপনার নিজের তৈরি স্টেটমেন্টে দেখা যায়। পিডিএফ ও সিএসভি ফাইল আপনার ফোনেই তৈরি হয় এবং আপনি শেয়ার করতে চাইলেই শুধু শেয়ার হয়।',
+  priv4: 'প্রশ্ন থাকলে "অ্যাপ সম্পর্কে" অংশের ইমেইলে ডেভেলপারের সাথে যোগাযোগ করুন।',
+  unofficialShort: 'অনানুষ্ঠানিক ক্যালকুলেটর। পূবালী ব্যাংক পিএলসি-র সাথে সম্পৃক্ত নয়।', developerName: 'Amzad H. Murad',
+  savePdf: 'পিডিএফ সেভ', saveCsv: 'সিএসভি সেভ', printBtn: 'প্রিন্ট', preparingPdf: 'তৈরি হচ্ছে…', exportFailed: 'ফাইল তৈরি করা যায়নি। আবার চেষ্টা করুন।',
+  pdfFooter: 'আনুমানিক হিসাব - পূবালী ব্যাংক পিএলসি কর্তৃক প্রদত্ত নয়', pageOf: 'পৃষ্ঠা {a} / {b}',
 };
 
 let lang = 'en';

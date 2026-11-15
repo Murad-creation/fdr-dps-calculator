@@ -166,3 +166,10 @@ html[data-theme=dark] .tile.loan .ico{background:linear-gradient(145deg,#1c3327,
 .tile.wide{grid-column:1/-1;flex-direction:row;gap:14px}
 .tile.wide .ico{margin-bottom:0}.tile.wide small{display:none}
 @media (max-height:720px){.tile .ico{width:clamp(38px,7.4vh,60px);height:clamp(38px,7.4vh,60px)}.tile .tt{font-size:clamp(15px,2.4vh,19px)}}
+
+/* settings menu, legal text, 3-button actions */
+.menu{padding:4px 0}
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px;font-weight:700;color:var(--ink);border-bottom:1px solid var(--line2);font-size:16px}
+.mrow:last-child{border-bottom:0}.mrow i{font-style:normal;font-size:24px;color:var(--mut);line-height:1}.mrow:active{background:var(--g50)}
+.legal h3{margin:14px 0 6px;color:var(--title);font-size:16px}.legal h3:first-child{margin-top:0}.legal p{margin:6px 0;line-height:1.5;font-size:14px;color:var(--ink2)}
+.actions .wide{grid-column:1/-1}.btn:disabled{opacity:.6}

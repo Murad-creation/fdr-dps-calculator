@@ -99,3 +99,8 @@ maturing on 1 Jan is not charged for the new year. Balance basis is configurable
 5. **Tax timing**: DPS at maturity and FDR per term are assumed; confirm for renewals with deferred interest.
 6. **Other charges** (e.g. early encashment, lien, VAT) default to 0 and are a flat per-product amount in Settings.
 7. Deposit min/max limits are only technical guard rails (৳1 – ৳1,000 crore).
+
+## Settings, export and legal (v1.5)
+- **Settings** is a menu of buttons; each opens its own page. *Default Interest Rates* are pre-filled in the calculators (PPS by tenure, FDR by term, TBSD, Loan); a rate typed inside a calculator overrides them until the defaults are edited again.
+- **Save PDF / Save CSV** are generated inside the app (`www/js/export.js`, no external libraries). On Android the file is written to the app cache with `@capacitor/filesystem` and handed to the system share sheet (`@capacitor/share`); in a browser it downloads. PDF pages are rendered to images, so Bangla text is exact but not selectable.
+- **Privacy & Disclaimer**: the app is unofficial, not affiliated with Pubali Bank PLC, performs no banking transaction, stores data only on the device, and its results are estimates.
