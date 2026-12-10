@@ -1,0 +1,51 @@
+name: Build iOS IPA (unsigned, for Sideloadly)
+
+# Produces an UNSIGNED .ipa. Sideloadly signs it with your own Apple ID when you install it on the iPhone,
+# so no Apple Developer account, certificates or secrets are needed here.
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  ipa:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm test
+      - name: Stamp version into the app
+        run: |
+          sed -i '' "s/APP_VERSION = '\([0-9]*\.[0-9]*\)\.[0-9]*'/APP_VERSION = '\1.${GITHUB_RUN_NUMBER}'/" www/js/version.js
+          grep APP_VERSION www/js/version.js
+      - name: Install dependencies
+        run: npm install
+      - name: Generate iOS project and sync web assets
+        run: |
+          [ -d ios ] || npx cap add ios
+          npx cap sync ios
+      - name: Apply the app icon
+        run: |
+          ICONSET=$(find ios/App/App/Assets.xcassets -type d -name "AppIcon.appiconset" | head -1)
+          echo "iconset: $ICONSET"
+          cp ci/ios/AppIcon-512@2x.png "$ICONSET/AppIcon-512@2x.png"
+      - name: Build (no code signing)
+        run: |
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            MARKETING_VERSION="1.5.${GITHUB_RUN_NUMBER}" CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -n 30
+      - name: Package unsigned .ipa
+        run: |
+          APP=$(find build/Build/Products -maxdepth 2 -name "App.app" | head -1)
+          echo "app: $APP"
+          rm -rf Payload && mkdir Payload && cp -R "$APP" Payload/
+          zip -qry PubaliDepositCalculator.ipa Payload
+          ls -la PubaliDepositCalculator.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pubali-deposit-calculator-ios-ipa
+          path: PubaliDepositCalculator.ipa

@@ -18,26 +18,17 @@ const PDF_CSS = `
 .pdfdoc .kv .neg b{color:#c0392b}.pdfdoc .kv .strong b{color:#0d7a33}
 .pdfdoc .kv .take{background:#eaf8f0;color:#085a26;border-radius:8px;padding:9px 10px;margin-top:6px;font-size:15px;font-weight:700}
 .pdfdoc table{width:100%;border-collapse:collapse;font-size:10.5px}
-.pdfdoc th{background:#0d7a33;color:#fff;padding:5px 6px;text-align:left;font-weight:600}
-.pdfdoc td{padding:4px 6px;border-bottom:1px solid #e3e8e5}
+.pdfdoc th{background:#0d7a33;color:#fff;padding:5px 5px;text-align:left;font-weight:600}
+.pdfdoc td{padding:4px 5px;border-bottom:1px solid #e3e8e5}
 .pdfdoc th.num,.pdfdoc td.num{text-align:right}
 .pdfdoc tfoot td{font-weight:700;background:#f2f7f4}
 .pdfdoc .est,.pdfdoc .note{font-size:10.5px;color:#555;margin-top:8px}
-.pdfdoc .tablewrap{overflow:visible}
+.pdfdoc .tablewrap{overflow:visible;margin:0}
+.pdfdoc th,.pdfdoc td{white-space:normal}.pdfdoc th{position:static}
+.pdfdoc tbody tr:nth-child(even){background:#f6faf7}
 `;
 
-const XHTML = 'http://www.w3.org/1999/xhtml';
-
 function nextFrame() { return new Promise((r) => requestAnimationFrame(() => r())); }
-
-function loadImage(src) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error('render failed'));
-    img.src = src;
-  });
-}
 
 /** Where to cut the document so that no row/heading/paragraph is split across two pages. */
 function pageBreaks(host, doc) {
@@ -67,6 +58,55 @@ function pageBreaks(host, doc) {
   return { breaks, total };
 }
 
+/* Walk the laid-out (off-screen) document and record what to paint: filled boxes, bottom borders, words.
+   Painting is done with plain canvas 2D calls (no SVG foreignObject), so it also works in iOS WKWebView,
+   where foreignObject drawings taint the canvas. */
+function buildDisplayList(doc) {
+  const base = doc.getBoundingClientRect();
+  const list = [];
+  const transparent = (c) => !c || c === 'transparent' || /rgba\(\s*\d+,\s*\d+,\s*\d+,\s*0\s*\)/.test(c);
+  const walk = (el) => {
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return;
+    const r = el.getBoundingClientRect();
+    const x = r.left - base.left, y = r.top - base.top;
+    if (!transparent(cs.backgroundColor) && r.width > 0 && r.height > 0) list.push({ k: 'box', x, y, w: r.width, h: r.height, c: cs.backgroundColor, rad: parseFloat(cs.borderTopLeftRadius) || 0 });
+    const bw = parseFloat(cs.borderBottomWidth);
+    if (bw > 0 && cs.borderBottomStyle !== 'none' && !transparent(cs.borderBottomColor)) list.push({ k: 'box', x, y: y + r.height - bw, w: r.width, h: bw, c: cs.borderBottomColor, rad: 0 });
+    for (const n of el.childNodes) {
+      if (n.nodeType === 1) walk(n);
+      else if (n.nodeType === 3 && n.nodeValue.trim()) {
+        const font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const re = /\S+/g; let m;
+        while ((m = re.exec(n.nodeValue))) {
+          const rg = document.createRange(); rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length);
+          for (const q of rg.getClientRects()) { if (q.width > 0) list.push({ k: 'txt', t: m[0], x: q.left - base.left, y: q.top - base.top + q.height / 2, font, c: cs.color }); }
+        }
+      }
+    }
+  };
+  walk(doc);
+  return list;
+}
+
+function paintPage(ctx, list, top, h) {
+  ctx.save();
+  ctx.scale(SCALE, SCALE);
+  ctx.translate(MARGIN, MARGIN - top);
+  ctx.beginPath(); ctx.rect(0, top, BODY_W, h); ctx.clip();
+  for (const it of list) {
+    if (it.y > top + h + 40 || it.y + (it.h || 0) < top - 40) continue;
+    if (it.k === 'box') {
+      ctx.fillStyle = it.c;
+      if (it.rad > 0 && ctx.roundRect) { ctx.beginPath(); ctx.roundRect(it.x, it.y, it.w, it.h, it.rad); ctx.fill(); } else ctx.fillRect(it.x, it.y, it.w, it.h);
+    } else {
+      ctx.font = it.font; ctx.fillStyle = it.c; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+      ctx.fillText(it.t, it.x, it.y);
+    }
+  }
+  ctx.restore();
+}
+
 async function renderPages(html, footerFor) {
   const host = document.createElement('div');
   host.style.cssText = `position:absolute;left:-10000px;top:0;width:${BODY_W}px;background:#fff`;
@@ -74,29 +114,25 @@ async function renderPages(html, footerFor) {
   document.body.appendChild(host);
   try {
     await nextFrame();
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
     const doc = host.querySelector('.pdfdoc');
     const { breaks, total } = pageBreaks(host, doc);
-    const docXhtml = new XMLSerializer().serializeToString(doc);
+    const list = buildDisplayList(doc);
     const pages = [];
     for (let i = 0; i < breaks.length; i++) {
       const top = breaks[i], end = i + 1 < breaks.length ? breaks[i + 1] : total;
-      const h = Math.ceil(end - top);
-      const footer = footerFor(i + 1, breaks.length).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${PAGE_W}" height="${PAGE_H}"><foreignObject x="0" y="0" width="${PAGE_W}" height="${PAGE_H}">`
-        + `<div xmlns="${XHTML}" style="position:relative;width:${PAGE_W}px;height:${PAGE_H}px;background:#fff;overflow:hidden">`
-        + `<style>${PDF_CSS}</style>`
-        + `<div style="position:absolute;left:${MARGIN}px;top:${MARGIN}px;width:${BODY_W}px;height:${h}px;overflow:hidden">`
-        + `<div style="position:absolute;left:0;top:${-Math.floor(top)}px;width:${BODY_W}px">${docXhtml}</div></div>`
-        + `<div style="position:absolute;left:${MARGIN}px;right:${MARGIN}px;bottom:18px;font:10px system-ui,'Noto Sans Bengali',Arial,sans-serif;color:#666;display:flex;justify-content:space-between"><span>${footer}</span></div>`
-        + `</div></foreignObject></svg>`;
-      const img = await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
       const canvas = document.createElement('canvas');
       canvas.width = PAGE_W * SCALE; canvas.height = PAGE_H * SCALE;
       const ctx = canvas.getContext('2d');
       ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      const url = canvas.toDataURL('image/jpeg', 0.88); // throws if the canvas was tainted
+      paintPage(ctx, list, top, Math.ceil(end - top));
+      ctx.save(); ctx.scale(SCALE, SCALE);
+      ctx.font = "10px system-ui, 'Noto Sans Bengali', Arial, sans-serif"; ctx.fillStyle = '#666'; ctx.textBaseline = 'alphabetic';
+      ctx.fillText(footerFor(i + 1, breaks.length), MARGIN, PAGE_H - 22);
+      ctx.restore();
+      const url = canvas.toDataURL('image/jpeg', 0.88);
       pages.push(b64ToBytes(url.slice(url.indexOf(',') + 1)));
+      canvas.width = canvas.height = 0; // free memory early (large on phones)
     }
     return pages;
   } finally { host.remove(); }
