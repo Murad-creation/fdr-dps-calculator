@@ -417,7 +417,7 @@ function settingsSection(key) {
   const yrs = (n) => `${localizeDigits(n, L())} ${t('years')}`;
   switch (key) {
     case 'rates': return `<section class="card"><p class="note">${t('sRatesNote')}</p>
-      <h4>${t('dps')} — ${t('sPpsRates')}</h4><div class="g3">${[3, 5, 7].map((y) => rate(`defaultRates.dps.${y}`, yrs(y))).join('')}</div>
+      <h4>${t('dps')} — ${t('sPpsRates')}</h4><div class="g2">${[3, 5, 7, 10].map((y) => rate(`defaultRates.dps.${y}`, yrs(y))).join('')}</div>
       <h4>${t('fdr')} — ${t('sFdrRates')}</h4><div class="g2">${[1, 3, 6, 12].map((m) => rate(`defaultRates.fdr.${m}`, m % 12 === 0 ? yrs(m / 12) : `${localizeDigits(m, L())} ${t(m === 1 ? 'month' : 'months')}`)).join('')}</div>
       <h4>${t('tbsd')}</h4>${rate('defaultRates.tbsd', t('rate'))}
       <h4>${t('loan')}</h4>${rate('defaultRates.loan', t('rate'))}</section>`;
@@ -428,7 +428,7 @@ function settingsSection(key) {
       ${selInput('tbsd.interestMode', t('sTbsdMode'), [['compound', t('tm_compound')], ['payout', t('tm_payout')]])}
       ${selInput('excise.basis', t('sExBasis'), [['principal', t('eb_principal')], ['principal_plus_interest', t('eb_principal_plus_interest')]])}</section>`;
     case 'defaults': return `<section class="card">
-      ${selInput('defaults.dpsYears', `${t('dps')} (${t('years')})`, [[3, '3'], [5, '5'], [7, '7']].map(([v, l]) => [v, localizeDigits(l, L())]), true)}
+      ${selInput('defaults.dpsYears', `${t('dps')} (${t('years')})`, [[3, "3"], [5, "5"], [7, "7"], [10, "10"]].map(([v, l]) => [v, localizeDigits(l, L())]), true)}
       ${selInput('defaults.fdrMonths', `${t('fdr')} (${t('months')})`, [1, 3, 6, 12].map((m) => [m, localizeDigits(m, L())]), true)}
       ${numInput('tbsd.minMonths', t('sTbsdMin'))}
       <label class="fld sm"><span class="lbl">${t('sTbsdTenures')}</span><div class="inp"><input id="tbsdTen" value="${cfg.tbsd.tenures.join(', ')}"></div></label>

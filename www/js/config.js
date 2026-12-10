@@ -41,7 +41,7 @@ export const DEFAULT_CONFIG = {
   defaults: { dpsYears: 5, fdrMonths: 12, tbsdMonths: 12 },
   // Default interest rates (%), pre-filled in each calculator so they need not be typed every time. '' = no default.
   confirmExit: true, // Android: ask before leaving the app with the back button
-  defaultRates: { dps: { 3: '', 5: '', 7: '' }, fdr: { 1: '', 3: '', 6: '', 12: '' }, tbsd: '', loan: '' },
+  defaultRates: { dps: { 3: '', 5: '', 7: '', 10: '' }, fdr: { 1: '', 3: '', 6: '', 12: '' }, tbsd: '', loan: '' },
 };
 
 const KEY = 'pbdc.config.v1';

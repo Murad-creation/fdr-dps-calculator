@@ -116,7 +116,7 @@ test('DPS month table is continuous and totals reconcile', () => {
   assert.equal(r.summary.takeHome, r.summary.grossAmount - r.summary.sourceTax - r.summary.excise - r.summary.otherCharges);
 });
 test('DPS all supported tenures, multi-year excise, years sum to totals', () => {
-  for (const y of [3, 5, 7]) {
+  for (const y of [3, 5, 7, 10]) {
     const r = calcDPS(dpsIn({ monthlyInstallment: 50000, tenureYears: y, openingDate: '2026-07-01' }), cfg());
     assert.equal(r.summary.installments, y * 12);
     assert.equal(r.years.reduce((s, x) => s + x.tax, 0), r.summary.sourceTax);

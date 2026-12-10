@@ -18,7 +18,7 @@ export const PRODUCTS = {
     }),
     fields: () => [
       { k: 'monthlyInstallment', type: 'money', label: 'monthlyInstallment' },
-      seg('tenureYears', 'tenure', [3, 5, 7].map((n) => ({ v: String(n), num: n, sk: 'years' }))),
+      seg('tenureYears', 'tenure', [3, 5, 7, 10].map((n) => ({ v: String(n), num: n, sk: 'years' }))),
       { k: 'ratePercent', type: 'percent', label: 'rate', placeholder: 'ratePh' },
       taxSeg(),
       { k: 'openingDate', type: 'date', label: 'openingDate' },
