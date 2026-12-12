@@ -1,0 +1,83 @@
+/* PC layout (offline HTML only). Everything is scoped to #app.desk, which exists only on windows >= 1000px wide. */
+#app.desk{max-width:none;margin:0;padding:0;min-height:0;height:100vh;overflow:hidden}
+.dk-shell{height:100vh;display:flex;flex-direction:column;background:var(--bg);font-size:14px}
+
+.dk-bar{display:flex;align-items:center;gap:22px;padding:8px 22px;background:linear-gradient(150deg,var(--gdd),var(--g));color:#fff;box-shadow:0 2px 10px #0b4a2040;flex:none}
+.dk-logo{height:38px;width:auto;display:block;filter:brightness(0) invert(1)}
+.dk-tabs{display:flex;gap:6px;flex:1}
+.dk-tabs a{padding:8px 22px;border-radius:999px;font-weight:800;font-size:15px;letter-spacing:.3px;color:#ffffffcc;background:#ffffff1c;transition:background .12s}
+.dk-tabs a:hover{background:#ffffff33}.dk-tabs a.on{background:#fff;color:var(--gdd);box-shadow:0 2px 8px #00000030}
+.dk-tools{display:flex;align-items:center;gap:10px}
+.dk-tools a,.dk-lang{display:flex;align-items:center;gap:8px;color:#fff;background:#ffffff1c;border:0;border-radius:999px;padding:6px 14px;font-weight:700;font-size:13.5px}
+.dk-tools a:hover,.dk-lang:hover{background:#ffffff33}
+.dk-av{width:26px;height:26px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#fff}.dk-av img,.dk-av svg{width:100%;height:100%;object-fit:cover}
+.dk-set svg{width:20px;height:20px;stroke:#fff}
+
+.dk-grid{--w1:420px;--w2:360px;--rh:420px;flex:1;min-height:0;display:grid;gap:0;padding:14px 22px 6px}
+.dk-in{min-height:0;overflow:auto;padding-right:2px}
+.dk-right{min-height:0}
+.dk-ttl h2{font-size:17px;color:var(--title);margin:0 0 8px}.dk-ttl small{font-size:12.5px;color:var(--mut);font-weight:600;margin-left:6px}
+.dk-foot{flex:none;text-align:center;color:var(--mut);font-size:11.5px;margin:0;padding:4px 10px 6px}
+
+/* 3 screens: inputs | result | details */
+.dk-det{min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.dk-det .dk-detbody{flex:1;min-height:0;overflow:auto}
+.dk-det .tablewrap{overflow:visible;margin:0}
+.dk-det thead th{position:sticky;top:0;background:var(--card);z-index:2;box-shadow:0 1px 0 var(--line)}
+.dk-det .dk-detbody>.card{margin-bottom:0}
+.dk-grid.s3{grid-template-columns:var(--w1) 14px var(--w2) 14px minmax(0,1fr)}
+.dk-grid.s3 .dk-right{display:contents}
+.dk-grid.s3 .dk-res{min-height:0;overflow:auto}
+
+/* 2 screens: inputs | result above details */
+.dk-grid.s2{grid-template-columns:var(--w1) 14px minmax(0,1fr)}
+.dk-grid.s2 .dk-right{display:flex;flex-direction:column;overflow:hidden}
+.dk-grid.s2 .dk-res{flex:none;height:var(--rh);overflow:auto}
+.dk-grid.s2 .dk-det{flex:1}
+
+/* draggable splitters between the screens */
+.dk-h{position:relative;cursor:col-resize;touch-action:none;user-select:none;min-height:0}
+.dk-h::after{content:"";position:absolute;left:50%;top:6px;bottom:6px;width:4px;margin-left:-2px;border-radius:3px;background:var(--line);transition:background .12s}
+.dk-h::before{content:"";position:absolute;left:50%;top:50%;width:4px;height:30px;margin:-15px 0 0 -2px;border-radius:3px;background:var(--mut);opacity:.55;z-index:1}
+.dk-h:hover::after,.dk-h.drag::after{background:var(--g)}
+.dk-h:hover::before,.dk-h.drag::before{background:#fff;opacity:1}
+.dk-grid.s2 .dk-h2{height:14px;flex:none;cursor:row-resize}
+.dk-grid.s2 .dk-h2::after{left:6px;right:6px;top:50%;bottom:auto;width:auto;height:4px;margin:-2px 0 0}
+.dk-grid.s2 .dk-h2::before{left:50%;top:50%;width:30px;height:4px;margin:-2px 0 0 -15px}
+body.dk-dragging{user-select:none}body.dk-col,body.dk-col *{cursor:col-resize!important}body.dk-row,body.dk-row *{cursor:row-resize!important}
+
+/* compact look */
+.desk .card{padding:14px 14px;margin-bottom:12px;border-radius:16px}
+.desk .card h3{margin-bottom:8px}
+.desk #fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:10px 14px}
+.desk #fields .fld{margin:0}
+.desk #fields .fld:has(.seg){grid-column:1/-1}
+.desk #fields .fld:has(.hint){grid-column:1/-1}
+.desk .lbl{margin-bottom:5px;font-size:12px}
+.desk .seg{padding:3px;border-radius:13px}
+.desk .seg button{padding:7px 8px;font-size:13px;min-width:46px;border-radius:10px}
+.desk .inp{border-radius:11px}.desk .inp input{padding:9px 6px;font-size:15px}.desk .inp em{font-size:16px}
+.desk input[type=date]{padding:8px 10px;font-size:14px}
+.desk .btn{padding:10px;font-size:14.5px;margin-top:10px}
+.desk .tabs{position:static;padding:0 0 10px;background:transparent;overflow-x:auto}
+.desk .tabs a{padding:6px 14px;font-size:13px}
+.desk .dk-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.desk .dk-actions .btn{margin-top:0}
+.desk .dk-res .btn[href^="#/details"]{display:none}
+.desk .sticky{display:none!important}
+.desk .tablewrap{margin:0}.desk table{font-size:13px}
+.desk .dk-res .hero,.desk .dk-res .card:first-child{margin-top:0}
+
+/* popup (Settings / Profile) */
+.dk-modal{position:fixed;inset:0;background:#0a1410a8;display:grid;place-items:center;z-index:50;padding:24px}
+.dk-mbox{position:relative;width:min(640px,100%);max-height:calc(100vh - 48px);overflow:auto;background:var(--bg);border-radius:20px;box-shadow:0 20px 60px #000000a0}
+.dk-mbox .bar{position:sticky;top:0;border-radius:20px 20px 0 0;padding:14px 56px 14px 14px}
+.dk-mbox .tabbar{display:none}
+.dk-mbox .sheet.pad{padding-bottom:18px}
+.dk-x{position:absolute;right:12px;top:10px;z-index:8;width:36px;height:36px;border-radius:50%;border:0;background:#ffffff30;color:#fff;font-size:24px;line-height:1;display:grid;place-items:center;padding-bottom:3px}
+.dk-x:hover{background:#ffffff55}
+
+/* www/css/style.css defines --line2, --inline, --inbg, --track, --zebra as var(<itself>) in the light themes, which is invalid,
+   so input borders, the tab track and table zebra rows vanish. Only the PC layout is patched here (the mobile CSS is left alone). */
+html:not([data-theme=dark]) #app.desk{--line2:#eef3f0;--inline:#cfdad4;--inbg:#f6f9f7;--track:#e6eee9;--zebra:#f6f9f7}
+
+.dk-lay .seg{margin-bottom:6px}.dk-lay .note{margin:0 0 10px}

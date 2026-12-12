@@ -19,6 +19,8 @@ npm run bundle           # -> dist/deposit-calculator.html
 ```
 One self-contained HTML file (all JS, CSS and images inlined, about 350 KB). Double-click it to run offline in Chrome/Edge/Firefox;
 no server or internet needed. (The plain `www/` folder cannot be opened from `file://` because browsers block ES module imports there.)
+On a window 1000px wide or more it shows a one-page PC layout (inputs | result | details table, or 2 screens with the result above the details; pick the number of screens in Settings; every splitter between screens can be dragged and the sizes are remembered; Settings and Profile open as a popup).
+The layout lives in `desktop/` and is injected into the bundle only; `www/` (mobile, APK, IPA) is unchanged, and a narrow window shows the normal mobile layout.
 Settings and the profile are kept in the browser's localStorage, which is separate per browser. Save PDF / Save CSV download through the browser.
 
 ## Build the APK (GitHub Actions)

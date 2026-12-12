@@ -1,6 +1,8 @@
 // Builds ONE self-contained HTML file from www/ that runs offline by double-clicking it (file://).
 // Why: browsers block <script type="module"> imports from file://, so the normal www/ folder needs a web server.
 // This script inlines every ES module (tiny CommonJS-style wrapper), the CSS and the images. No dependencies.
+// It also adds the PC layout from desktop/ (3-column page on windows >= 1000px wide). www/ itself is never modified:
+// the layout is injected into the bundled copy only, so the mobile app / APK / IPA stay exactly as they are.
 //
 //   node scripts/bundle.mjs [output.html]      (default: dist/deposit-calculator.html)
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
@@ -22,6 +24,20 @@ const specs = (list) => list.split(',').map((x) => x.trim()).filter(Boolean).map
   const [a, b] = x.split(/\s+as\s+/);
   return { from: a.trim(), to: (b || a).trim() };
 });
+
+const DESK = join(ROOT, 'desktop');
+// Hook the PC layout into the bundled copy of app.js: render() first asks the desktop module whether it handles the page.
+function addDesktop(src) {
+  const hookAt = "  let html;\n  if (PRODUCTS[page]) html = viewCalc(page);";
+  if (!src.includes(hookAt)) throw new Error('bundle: render() in app.js changed, cannot attach the desktop layout');
+  src = src.replace(hookAt, () => `  if (globalThis.__pbdcDesk && globalThis.__pbdcDesk.handle(page, a, b)) return;\n${hookAt}`);
+  const deskId = load(join(DESK, 'desktop.js'));
+  const names = ['app', 'PRODUCTS', 't', 'esc', 'ICONS', 'ensure', 'compute', 'errorsHtml', 'table', 'yearCols', 'loanYearCols', 'taxTab', 'summaryTab',
+    'fieldsHtml', 'bindCalc', 'viewSettings', 'bindSettings', 'viewProfile', 'bindProfile', 'doPdf', 'doCsv', 'doPrint', 'render', 'F', 'isNative', 'setLang'];
+  return `${src}
+globalThis.__pbdcDesk = __req('${deskId}').create({ ${names.join(', ')}, L, version: APP_VERSION, getLast: () => last, getProfile: () => profile });
+render();`;
+}
 
 function load(abs) {
   const id = idOf(abs);
@@ -54,6 +70,7 @@ function load(abs) {
   if (/^\s*(import|export)\s/m.test(src.replace(/`[^`]*`/gs, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''))) {
     throw new Error(`Unhandled import/export syntax in ${id}`);
   }
+  if (id === 'app.js') src = addDesktop(src, abs);
   src += `\n${exported.map((s) => `__exp.${s.to} = ${s.from};`).join('\n')}\n`;
   mods.set(id, src);
   return id;
@@ -76,7 +93,8 @@ ${defs.split('\n').map((l) => '  ' + l).join('\n')}
 
 let html = readFileSync(join(WWW, 'index.html'), 'utf8');
 const css = inlineImages(readFileSync(join(WWW, 'css', 'style.css'), 'utf8'));
-html = html.replace(/<link rel="stylesheet" href="css\/style\.css">/, () => `<style>\n${css}\n</style>`);
+const deskCss = readFileSync(join(DESK, 'desktop.css'), 'utf8');
+html = html.replace(/<link rel="stylesheet" href="css\/style\.css">/, () => `<style>\n${css}\n${deskCss}\n</style>`);
 html = html.replace(/<script type="module" src="js\/app\.js"><\/script>/, () => `<script>\n${inlineImages(runtime).replace(/<\/script/gi, '<\\/script')}\n</script>`);
 html = inlineImages(html); // favicon
 if (/type="module"|href="css\/|src="js\//.test(html)) throw new Error('index.html still references external files');
