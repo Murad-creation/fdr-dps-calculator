@@ -411,3 +411,36 @@ test('Loan schedule dates handle month ends and leap years', () => {
   const r = calcLoan(loanIn({ openingDate: '2024-01-31', tenureMonths: 3 }), cfg());
   assert.deepEqual(r.months.map((m) => m.date), ['2024-02-29', '2024-03-31', '2024-04-30']);
 });
+
+/* ---- FDR tenure UI (products.js): rate-term tabs, total-tenure tabs, manual months box ---- */
+test('FDR UI: choosing a rate term resets the total tenure to that term', async () => {
+  const { PRODUCTS } = await import('../www/js/products.js');
+  const P = PRODUCTS.fdr, v = P.defaults(cfg());
+  assert.equal(v.totalTab, '12');
+  Object.assign(v, { tenureMonths: '3' }); P.onChange('tenureMonths', v, cfg());
+  assert.deepEqual([v.totalTab, v.totalManualMonths], ['3', '']);
+  Object.assign(v, { tenureMonths: '1' }); P.onChange('tenureMonths', v, cfg());
+  assert.deepEqual([v.totalTab, v.totalManualMonths], ['', '1']); // 1 month has no tab: manual box with 1
+});
+
+test('FDR UI: tenure tab feeds totalMonths; tab disables the box; shorter tabs are disabled', async () => {
+  const { PRODUCTS } = await import('../www/js/products.js');
+  const P = PRODUCTS.fdr, v = { ...P.defaults(cfg()), tenureMonths: '12', totalTab: '36' };
+  assert.equal(P.engineInput(v).totalMonths, 36);
+  const f = P.fields(cfg(), v);
+  assert.equal(f.find((x) => x.k === 'totalManualMonths').disabled, true);
+  assert.deepEqual(f.find((x) => x.k === 'totalTab').options.filter((o) => o.disabled).map((o) => o.v), ['3', '6']);
+});
+
+test('FDR UI: manual months (no tab) work like the matching tab; non-multiples are rejected with a hint', async () => {
+  const { PRODUCTS } = await import('../www/js/products.js');
+  const P = PRODUCTS.fdr, base = { ...P.defaults(cfg()), tenureMonths: '6', totalTab: '', ratePercent: '10', amount: '100000', openingDate: '2026-01-01' };
+  const tab = P.engineInput({ ...base, totalTab: '12' }), man = P.engineInput({ ...base, totalManualMonths: '12' });
+  assert.equal(man.totalMonths, tab.totalMonths);
+  assert.deepEqual(calcFDR(man, cfg()).summary.grossInterest, calcFDR(tab, cfg()).summary.grossInterest);
+  const bad = { ...base, totalManualMonths: '13' };
+  assert.ok(calcFDR(P.engineInput(bad), cfg()).errors.includes('total_tenure_invalid'));
+  const f = P.fields(cfg(), bad).find((x) => x.k === 'totalManualMonths');
+  assert.equal(f.hint, 'fdrManualBad'); assert.deepEqual(f.hintArgs, [6, 12, 18]);
+  assert.ok(calcFDR(P.engineInput({ ...base, totalManualMonths: '' }), cfg()).errors.length > 0); // empty box = invalid
+});

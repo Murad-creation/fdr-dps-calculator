@@ -12,6 +12,15 @@ npm test                 # 42 engine unit tests (node:test, no dependencies)
 npm run serve            # http://localhost:8080   (or: python3 -m http.server --directory www)
 ```
 
+## Offline single-file version (PC)
+
+```bash
+npm run bundle           # -> dist/deposit-calculator.html
+```
+One self-contained HTML file (all JS, CSS and images inlined, about 350 KB). Double-click it to run offline in Chrome/Edge/Firefox;
+no server or internet needed. (The plain `www/` folder cannot be opened from `file://` because browsers block ES module imports there.)
+Settings and the profile are kept in the browser's localStorage, which is separate per browser. Save PDF / Save CSV download through the browser.
+
 ## Build the APK (GitHub Actions)
 
 1. Push this folder to a GitHub repository (branch `main`).
@@ -67,9 +76,10 @@ Period interest = (capitalised balance + installment) × rate/12. Interest is ac
 Optional installment day: first period is pro-rated (days ÷ days in a standard month). Day count can be switched to actual days / 365-366.
 Hand check (12 × 1,000 @12%): simple = 780.00 interest; quarterly = 801.90; monthly ≈ 12,809.33 maturity (closed form 1000·((1.01¹²−1)/0.01)·1.01).
 
-**FDR** – the 1 / 3 / 6 / 12-month choice only selects the interest rate (and the renewal period). **Total tenure is a separate input**
-(years + extra months), so a 1-year FDR with 5 years total runs 5 terms and renews automatically; there is no separate auto-renewal switch.
-Total tenure must be a whole multiple of the term. Term interest = P × rate × months/12 (simple), or compounded every *f* months inside the term (compound).
+**FDR** – the 1 / 3 / 6 / 12-month choice at the top only selects the interest rate (and the renewal period); picking one also resets the total tenure to that term.
+**Total tenure is a separate input**: tabs (3 / 6 months, 1 / 2 / 3 / 4 / 5 years) or, when no tab is selected (tap the selected tab again), a manual box in months.
+A 1-year FDR with a 5-year tenure runs 5 terms and renews automatically; there is no separate auto-renewal switch. Tabs shorter than the term are disabled,
+and a manual value must be a whole multiple of the term (the app suggests the nearest valid values). Term interest = P × rate × months/12 (simple), or compounded every *f* months inside the term (compound).
 When there is more than one term you choose the renewal method, with an optional renewal rate:
 *principal only* (net interest paid out each term) · *principal + gross interest* (tax accrued and deducted at final maturity) ·
 *principal + net interest* (tax deducted every term).

@@ -199,9 +199,10 @@ function fieldsHtml(p) {
   const v = ensure(p);
   return PRODUCTS[p].fields(cfg, v).map((f) => {
     const label = `<span class="lbl">${esc(t(f.label))}</span>`;
-    const hint = f.hint ? `<small class="hint">${esc(t(f.hint))}</small>` : '';
+    const hintTxt = f.hint ? (f.hintArgs || []).reduce((txt, a, i) => txt.split(`{${i}}`).join(localizeDigits(a, L())), t(f.hint)) : '';
+    const hint = f.hint ? `<small class="hint${f.hint.endsWith('Bad') ? ' bad' : ''}">${esc(hintTxt)}</small>` : '';
     if (f.type === 'seg') {
-      return `<div class="fld">${label}<div class="seg" role="group">${f.options.map((o) => `<button type="button" class="${String(v[f.k]) === o.v && !(f.overriddenBy && String(v[f.overriddenBy] ?? '').trim()) ? 'on' : ''}" data-seg="${f.k}" data-v="${o.v}" ${f.overriddenBy ? `data-overby="${f.overriddenBy}"` : ''}>${esc(optLabel(o))}</button>`).join('')}</div></div>`;
+      return `<div class="fld">${label}<div class="seg" role="group">${f.options.map((o) => `<button type="button" class="${String(v[f.k]) === o.v && !(f.overriddenBy && String(v[f.overriddenBy] ?? '').trim()) ? 'on' : ''}" data-seg="${f.k}" data-v="${o.v}" ${f.overriddenBy ? `data-overby="${f.overriddenBy}"` : ''} ${f.toggleOff ? 'data-toggle="1"' : ''} ${o.disabled ? 'disabled' : ''}>${esc(optLabel(o))}</button>`).join('')}</div></div>`;
     }
     if (f.type === 'select') {
       return `<label class="fld">${label}<select data-k="${f.k}">${f.options.map((o) => `<option value="${o.v}" ${String(v[f.k]) === o.v ? 'selected' : ''}>${esc(optLabel(o))}</option>`).join('')}</select></label>`;
@@ -209,7 +210,7 @@ function fieldsHtml(p) {
     if (f.type === 'date') return `<label class="fld">${label}<input type="date" data-k="${f.k}" value="${esc(v[f.k])}"></label>`;
     const prefix = f.type === 'money' ? '<em>৳</em>' : f.type === 'percent' ? '<em>%</em>' : '';
     const ph = f.placeholderFrom ? esc(v[f.placeholderFrom]) : f.placeholder ? esc(t(f.placeholder)) : '';
-    return `<label class="fld">${label}<div class="inp">${prefix}<input data-k="${f.k}" inputmode="${f.type === 'int' ? 'numeric' : 'decimal'}" autocomplete="off" value="${esc(v[f.k])}" placeholder="${ph}"></div>${hint}</label>`;
+    return `<label class="fld">${label}<div class="inp">${prefix}<input data-k="${f.k}" inputmode="${f.type === 'int' ? 'numeric' : 'decimal'}" autocomplete="off" value="${esc(v[f.k])}" placeholder="${ph}" ${f.disabled ? 'disabled' : ''}></div>${hint}</label>`;
   }).join('');
 }
 
@@ -281,7 +282,11 @@ function bindCalc(p) {
   fields.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') { v[e.target.dataset.k] = e.target.value; after(e.target.dataset.k); } });
   fields.addEventListener('click', (e) => {
     const b = e.target.closest('[data-seg]');
-    if (b) { v[b.dataset.seg] = b.dataset.v; if (b.dataset.overby) v[b.dataset.overby] = ''; after(b.dataset.seg); }
+    if (b && !b.disabled) {
+      v[b.dataset.seg] = (b.dataset.toggle && String(v[b.dataset.seg]) === b.dataset.v) ? '' : b.dataset.v; // tapping the selected tab again clears it
+      if (b.dataset.overby) v[b.dataset.overby] = '';
+      after(b.dataset.seg);
+    }
   });
   renderResult(p);
 }
@@ -442,7 +447,7 @@ function settingsSection(key) {
       <h3>${t('privHead')}</h3>${[1, 2, 3, 4].map((n) => `<p>${t(`priv${n}`)}</p>`).join('')}</section>`;
     default: return `<section class="card about"><ul class="kv"><li><span>${t('version')}</span><b>${APP_VERSION}</b></li>
       <li><span>${t('sDeveloper')}</span><b>${t('developerName')}</b></li>
-      <li><span>${t('sDevMail')}</span><b><a class="mail" href="mailto:muradz.official@gmail.com">muradz.official@gmail.com</a></b></li></ul>
+      <li><span>${t('sDevMail')}</span><b><a class="mail" href="mailto:islandertechnologies@gmail.com">islandertechnologies@gmail.com</a></b></li></ul>
       <p class="note">${t('unofficialShort')}</p></section>`;
   }
 }

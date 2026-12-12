@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/engine.test.js",
+    "bundle": "node scripts/bundle.mjs",
     "serve": "npx --yes http-server www -p 8080 -c-1",
     "cap:add": "cap add android",
     "cap:sync": "cap sync android",

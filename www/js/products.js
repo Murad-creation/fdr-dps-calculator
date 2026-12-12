@@ -8,6 +8,9 @@ const monthsOpt = (n) => (n % 12 === 0
   ? { v: String(n), num: n / 12, sk: n === 12 ? 'year' : 'years' }
   : { v: String(n), num: n, sk: n === 1 ? 'month' : 'months' });
 const blank = (x) => x === undefined || x === null || String(x).trim() === '';
+// FDR total tenure (months): the selected tab, otherwise the manual box (0 when empty/invalid, which the engine rejects).
+const FDR_TOTAL_TABS = [3, 6, 12, 24, 36, 48, 60];
+const fdrTotalMonths = (v) => (!blank(v.totalTab) ? Number(v.totalTab) : (/^\d+$/.test(String(v.totalManualMonths).trim()) ? Number(v.totalManualMonths) : 0));
 
 export const PRODUCTS = {
   dps: {
@@ -41,20 +44,25 @@ export const PRODUCTS = {
     id: 'fdr', title: 'fdr', full: 'fdrFull', monthlyTab: 'tabPeriods', tableKey: 'periods',
     defaults: (cfg) => ({
       amount: '500000', tenureMonths: String(cfg.defaults.fdrMonths), ratePercent: '',
-      totalYears: '1', totalExtraMonths: '0', openingDate: todayISO(), renewalMethod: 'principal_only', renewalRatePercent: '',
+      totalTab: '12', totalManualMonths: '', openingDate: todayISO(), renewalMethod: 'principal_only', renewalRatePercent: '',
       method: 'simple', compoundingMonths: String(cfg.fdr.compoundingMonths || 3), taxStatus: 'submitted',
     }),
-    // The 1/3/6/12-month choice only selects the interest rate (and renewal period). Total tenure is a separate input;
-    // the FDR renews automatically at the end of each term until the total tenure is reached.
+    // The 1/3/6/12-month choice only selects the interest rate (and renewal period). The total tenure is chosen with the
+    // tenure tabs, or typed in months when no tab is selected; the FDR renews automatically at the end of each term.
     fields: (cfg, v) => {
       const T = Number(v.tenureMonths) || 12;
-      const total = Math.round((Number(v.totalYears) || 0) * 12 + (Number(v.totalExtraMonths) || 0));
+      const tab = !blank(v.totalTab);
+      const total = fdrTotalMonths(v);
+      const manualBad = !tab && !blank(v.totalManualMonths) && !(Number.isInteger(total) && total >= T && total % T === 0);
+      const lo = Math.max(T, Math.floor((total || 0) / T) * T);
+      const tabOpts = FDR_TOTAL_TABS.map((n) => ({ ...monthsOpt(n), disabled: n < T || n % T !== 0 }));
       return [
         { k: 'amount', type: 'money', label: 'initialDeposit' },
         seg('tenureMonths', 'fdrTerm', [1, 3, 6, 12].map(monthsOpt)),
         { k: 'ratePercent', type: 'percent', label: 'rate', placeholder: 'ratePh' },
-        { k: 'totalYears', type: 'dec', label: 'totalYears', hint: 'totalTenureHint' },
-        { k: 'totalExtraMonths', type: 'int', label: 'totalExtraMonths' },
+        seg('totalTab', 'fdrTotalTenure', tabOpts, { toggleOff: true }),
+        { k: 'totalManualMonths', type: 'int', label: 'fdrManualMonths', disabled: tab, placeholder: 'fdrManualPh',
+          hint: manualBad ? 'fdrManualBad' : 'fdrManualHint', hintArgs: manualBad ? [T, lo, lo + T] : [T] },
         { k: 'openingDate', type: 'date', label: 'openingDate' },
         seg('method', 'method', [{ v: 'simple', lk: 'simple' }, { v: 'compound', lk: 'compound' }]),
         ...(v.method === 'compound' ? [seg('compoundingMonths', 'compounding', [
@@ -68,9 +76,17 @@ export const PRODUCTS = {
         ] : []),
       ];
     },
-    onChange: () => {},
+    // Choosing a rate term resets the tenure to that term (1 month has no tab, so the manual box is used with 1).
+    // Choosing a tenure tab clears the manual box.
+    onChange: (k, v) => {
+      if (k === 'tenureMonths') {
+        const T = Number(v.tenureMonths);
+        if (FDR_TOTAL_TABS.includes(T)) { v.totalTab = String(T); v.totalManualMonths = ''; }
+        else { v.totalTab = ''; v.totalManualMonths = String(T); }
+      } else if (k === 'totalTab' && !blank(v.totalTab)) v.totalManualMonths = '';
+    },
     engineInput: (v) => {
-      const total = Math.round((Number(v.totalYears) || 0) * 12 + (Number(v.totalExtraMonths) || 0));
+      const total = fdrTotalMonths(v);
       return { ...v, totalMonths: total, renewalRatePercent: blank(v.renewalRatePercent) ? undefined : v.renewalRatePercent };
     },
     monthlyCols: (f) => [
